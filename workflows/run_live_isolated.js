@@ -18,8 +18,11 @@ log(`${failed} reviewer(s) failed`)
 // the script, not the agents, assigns candidate ids and builds the judge input
 const cands = []
 for (const g of got.filter(g => g && g.r)) g.r.findings.forEach((f, i) => cands.push({ candidate_id: `${L}-${g.tag}-${i + 1}`, ...f }))
-log(`${cands.length} candidates passed to the judge inline`)
-const j = await agent(prompt('judge-instructions.md', L, `Candidates (JSON, one decision per candidate_id):\n${JSON.stringify(cands)}`), opt({ label: `BJ:${L}`, phase: 'Judge', model: 'opus', schema: JUDGE }))
+// the judge does not see the reviewers' own priority or uncertainty text (pass stripJudgeInput: false to include them); it assigns its own priority
+const STRIP = args.stripJudgeInput !== false
+const forJudge = cands.map(c => { if (!STRIP) return c; const { priority, uncertainty, ...rest } = c; return rest })
+log(`${cands.length} candidates passed to the judge inline (reviewer priority and uncertainty ${STRIP ? 'withheld' : 'included'})`)
+const j = await agent(prompt('judge-instructions.md', L, `Candidates (JSON, one decision per candidate_id).${STRIP ? ' The reviewers\' own priority and uncertainty fields were withheld on purpose; set your own priority.' : ''}\n${JSON.stringify(forJudge)}`), opt({ label: `BJ:${L}`, phase: 'Judge', model: 'opus', schema: JUDGE }))
 const decided = new Set(((j && j.decisions) || []).map(d => d.candidate_id))
 const missing = cands.filter(c => !decided.has(c.candidate_id)).map(c => c.candidate_id)
 const unknown = [...decided].filter(id => !cands.some(c => c.candidate_id === id))

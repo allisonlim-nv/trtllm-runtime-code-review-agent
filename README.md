@@ -46,6 +46,7 @@ Independence between reviewers and the judge should not depend on prompt complia
 
 - **No shared files.** Reviewers return findings through the workflow's `schema` option (structured output). No agent writes or reads candidate files.
 - **Judge gets candidates inline.** `workflows/run_live_isolated.js` assigns candidate ids itself, puts the candidates in the judge's prompt, and checks the judge returned exactly one decision per id (`missingDecisions`, `unknownDecisionIds`).
+- **Judge input is stripped.** The judge does not see the reviewers' own `priority` or `uncertainty` fields (it assigns its own priority); the full candidates are still returned in the run result. Pass `stripJudgeInput: false` in the workflow args to include them. Verified 2026-11-29 on PR 23032: the judge's prompt had no `priority` or `uncertainty` keys and said they were withheld; 13 candidates, 13 decisions, 2 keep, 9 reject, 2 duplicate. Reviewer write-ups can still carry confidence wording in their body text, and candidate ids still reveal the reviewer's tag. This is a change to the judge's inputs and has not been gated on fresh PRs.
 - **Tool allowlist.** Every agent runs as `review-reader` (`.claude/agents/review-reader.md`: Read, Grep, Glob only; no Bash, no Write). Run Claude Code from this repo so the agent type resolves.
 
 ```bash
