@@ -1,0 +1,3 @@
+harness-v2 frozen 2026-11-29
+config: v2 (3 Sonnet specialists + 500-line slices + one Opus judge; cut N = 8 + floor(diff_lines/250))
+rules layer: registered 2026-11-23, gate not yet run
