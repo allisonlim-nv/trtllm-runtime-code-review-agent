@@ -1,6 +1,7 @@
-export const meta = { name: 'live-pr-review-isolated', description: 'Config v2 with enforced isolation: reviewers and judge are tool-restricted (Read/Grep/Glob), reviewers return results as structured output (no output files), the judge receives candidates inline', phases: [{ title: 'Review' }, { title: 'Judge' }] }
+export const meta = { name: 'live-pr-review-isolated', description: 'Config v2 with enforced isolation: reviewers and judge are tool-restricted (Read/Grep/Glob) when the review-reader agent type resolves, reviewers return results as structured output (no output files), the judge receives candidates inline', phases: [{ title: 'Review' }, { title: 'Judge' }] }
 // args = { D: <lane dir from build_live_pr.py --isolated>, labels: [{L, sl:[[K,R]]}] }
-const TYPE = 'review-reader'
+const TYPE = args.agentType === undefined ? 'review-reader' : args.agentType   // pass agentType: null to run without the tool-restricted type (layer 1 only)
+const opt = o => (TYPE ? { ...o, agentType: TYPE } : o)
 const spec = ['lifecycle', 'memory', 'distributed']
 const FINDING = { type: 'object', properties: { path: { type: 'string' }, line: { type: 'integer' }, priority: { type: 'string', enum: ['P0', 'P1', 'P2'] }, title: { type: 'string' }, body: { type: 'string' }, scenario: { type: 'string' }, evidence: { type: 'string' }, consequence: { type: 'string' }, uncertainty: { type: 'string' } }, required: ['path', 'line', 'priority', 'title', 'body', 'scenario', 'evidence', 'consequence', 'uncertainty'] }
 const CANDS = { type: 'object', properties: { summary: { type: 'string' }, findings: { type: 'array', items: FINDING } }, required: ['summary', 'findings'] }
@@ -9,8 +10,8 @@ const JUDGE = { type: 'object', properties: { summary: { type: 'string' }, decis
 const prompt = (f, L, extra) => `Read ${args.D}/arms/base/${f} and follow it exactly. PR snapshot label: ${L}. ${extra}`
 const x = args.labels[0], L = x.L
 const jobs = []
-for (const s of spec) jobs.push(async () => ({ tag: s, r: await agent(prompt('whole-instructions.md', L, `Specialty: ${s}.`), { label: `BW:${L}:${s}`, phase: 'Review', model: 'sonnet', agentType: TYPE, schema: CANDS }) }))
-for (const [k, r] of x.sl) jobs.push(async () => ({ tag: `s${k}r${r}`, r: await agent(prompt('sliced-instructions.md', L, `Your slice: K=${k}, replicate R=${r}.`), { label: `S:${L}:${k}r${r}`, phase: 'Review', model: 'sonnet', agentType: TYPE, schema: CANDS }) }))
+for (const s of spec) jobs.push(async () => ({ tag: s, r: await agent(prompt('whole-instructions.md', L, `Specialty: ${s}.`), opt({ label: `BW:${L}:${s}`, phase: 'Review', model: 'sonnet', schema: CANDS })) }))
+for (const [k, r] of x.sl) jobs.push(async () => ({ tag: `s${k}r${r}`, r: await agent(prompt('sliced-instructions.md', L, `Your slice: K=${k}, replicate R=${r}.`), opt({ label: `S:${L}:${k}r${r}`, phase: 'Review', model: 'sonnet', schema: CANDS })) }))
 const got = await parallel(jobs)
 const failed = got.filter(g => g === null || g.r === null).length
 log(`${failed} reviewer(s) failed`)
@@ -18,7 +19,7 @@ log(`${failed} reviewer(s) failed`)
 const cands = []
 for (const g of got.filter(g => g && g.r)) g.r.findings.forEach((f, i) => cands.push({ candidate_id: `${L}-${g.tag}-${i + 1}`, ...f }))
 log(`${cands.length} candidates passed to the judge inline`)
-const j = await agent(prompt('judge-instructions.md', L, `Candidates (JSON, one decision per candidate_id):\n${JSON.stringify(cands)}`), { label: `BJ:${L}`, phase: 'Judge', model: 'opus', agentType: TYPE, schema: JUDGE })
+const j = await agent(prompt('judge-instructions.md', L, `Candidates (JSON, one decision per candidate_id):\n${JSON.stringify(cands)}`), opt({ label: `BJ:${L}`, phase: 'Judge', model: 'opus', schema: JUDGE }))
 const decided = new Set(((j && j.decisions) || []).map(d => d.candidate_id))
 const missing = cands.filter(c => !decided.has(c.candidate_id)).map(c => c.candidate_id)
 const unknown = [...decided].filter(id => !cands.some(c => c.candidate_id === id))

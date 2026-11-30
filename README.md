@@ -53,7 +53,10 @@ python3 -I tools/build_live_pr.py <pr> <head-sha> --isolated
 # then run workflows/run_live_isolated.js with runs/live<pr>/workflow_args.json
 ```
 
-Status: implemented, builder tested, workflow not yet run. Unverified: that Workflow agents honor the `tools` list of a custom agent type (test with a canary before relying on it), and that `agentType` and `schema` compose as documented. It does not stop an agent from using Read on an arbitrary path; that needs an OS or container sandbox. The judge still reads every candidate by design, so it can anchor on them.
+Status (tested 2026-11-29 on public PR 23032, 95 diff lines, 7 agents, run without the restricted agent type):
+- Layer 1 works: 0 reviewers failed, 27 candidates, the judge returned 27 decisions (8 keep, 11 duplicate, 8 reject; every reject quoted file:line evidence), no missing or unknown ids, no candidate or judge files were created, and no agent used Write or Edit. Pass `agentType: null` in the workflow args to run without the restricted type.
+- Layer 2 is NOT verified. A canary run showed the `review-reader` agent type was "not found" in the session that was already running when the file was added, so the tool allowlist was never exercised. A default-type control agent did have Bash and Write. In the PR run, 7 of 62 tool calls were Bash (all grep and cd lookups), which shows agents use Bash when they have it. To test layer 2, start a fresh Claude Code session in this repo (so the agent file loads) and rerun the canary: the restricted agent should report no shell and no write tool.
+- It does not stop an agent from using Read on an arbitrary path; that needs an OS or container sandbox. The judge still reads every candidate by design, so it can anchor on them.
 
 ## Production configuration (config v2)
 
