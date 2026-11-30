@@ -40,6 +40,21 @@ This writes `runs/live<pr>/` (diff, slices, instruction files, `workflow_args.js
 
 Change models in `workflows/run_live_base.js` (`model: 'sonnet'` for reviewers, `model: 'opus'` for the judge). Changing a model changes the system: re-gate before trusting the v18 numbers.
 
+## Isolated mode (config v2.1, enforced instead of requested)
+
+Independence between reviewers and the judge should not depend on prompt compliance, so this mode removes the channels instead of forbidding them:
+
+- **No shared files.** Reviewers return findings through the workflow's `schema` option (structured output). No agent writes or reads candidate files.
+- **Judge gets candidates inline.** `workflows/run_live_isolated.js` assigns candidate ids itself, puts the candidates in the judge's prompt, and checks the judge returned exactly one decision per id (`missingDecisions`, `unknownDecisionIds`).
+- **Tool allowlist.** Every agent runs as `review-reader` (`.claude/agents/review-reader.md`: Read, Grep, Glob only; no Bash, no Write). Run Claude Code from this repo so the agent type resolves.
+
+```bash
+python3 -I tools/build_live_pr.py <pr> <head-sha> --isolated
+# then run workflows/run_live_isolated.js with runs/live<pr>/workflow_args.json
+```
+
+Status: implemented, builder tested, workflow not yet run. Unverified: that Workflow agents honor the `tools` list of a custom agent type (test with a canary before relying on it), and that `agentType` and `schema` compose as documented. It does not stop an agent from using Read on an arbitrary path; that needs an OS or container sandbox. The judge still reads every candidate by design, so it can anchor on them.
+
 ## Production configuration (config v2)
 
 `workflows/run_live_base.js` is the production run: 3 Sonnet specialists, Sonnet slice reviewers, one Opus judge. The production prompts are in `prompts/production/` (`prompt.txt`, `judge.txt` and the whole, sliced and judge instruction templates, with `{LANE}` and `{CTX}` filled in by the builder). The test and bundle lanes are not part of production (see results). The other files in `prompts/` are the frozen v18 experiment prompts.
@@ -87,6 +102,7 @@ The experiment scripts (v18 lanes, grading, gate tooling) still contain placehol
 
 ## Layout
 
+- `prompts/isolated/` prompts for isolated mode; `.claude/agents/` tool-restricted agent type
 - `prompts/production/` production prompts; `prompts/` frozen v18 experiment prompts
 - `workflows/` orchestration scripts (production run, v18 lanes, grading)
 - `tools/` snapshot, decomposition, test tracing, sandbox, audit, scoring, Bash classification
