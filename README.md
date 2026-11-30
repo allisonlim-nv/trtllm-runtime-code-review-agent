@@ -26,15 +26,30 @@ flowchart TD
 
 Agents are meant to be static readers (Read, Grep, Glob) over the checkout. In practice they also use Bash, mostly for lookups and for writing their output file (see `docs/V18_LOG.md`, 2026-11-23 entry).
 
+## Quick start: review one PR
+
+Needs Claude Code with the Workflow tool, `gh` logged in, and a local clone of NVIDIA/TensorRT-LLM.
+
+```bash
+export TRTLLM_CLONE=/path/to/TensorRT-LLM   # local clone; public shas are fetched into it
+export HARNESS_RUNS=$PWD/runs               # output root (default ./runs)
+python3 -I tools/build_live_pr.py <pr-number> <head-sha>
+```
+
+This writes `runs/live<pr>/` (diff, slices, instruction files, `workflow_args.json`) and `runs/ctx/<label>/` (repo checkout at the PR commit plus the base version of changed files). Then, in Claude Code, ask it to run `workflows/run_live_base.js` with `runs/live<pr>/workflow_args.json` as the args. Results land in `runs/live<pr>/arms/base/judge/<label>.json`. Publish the judge's `keep` decisions in rank order, cut at `8 + floor(diff_lines / 250)`. Nothing posts comments automatically.
+
+Change models in `workflows/run_live_base.js` (`model: 'sonnet'` for reviewers, `model: 'opus'` for the judge). Changing a model changes the system: re-gate before trusting the v18 numbers.
+
 ## Production configuration (config v2)
 
-`workflows/run_live_base.js` is the production run: 3 Sonnet specialists, Sonnet slice reviewers, one Opus judge. The test and bundle lanes are not part of production (see results).
+`workflows/run_live_base.js` is the production run: 3 Sonnet specialists, Sonnet slice reviewers, one Opus judge. The production prompts are in `prompts/production/` (`prompt.txt`, `judge.txt` and the whole, sliced and judge instruction templates, with `{LANE}` and `{CTX}` filled in by the builder). The test and bundle lanes are not part of production (see results). The other files in `prompts/` are the frozen v18 experiment prompts.
 
 | Part | Prompt | Notes |
 |---|---|---|
-| Whole-diff specialists | `prompts/base-whole-instructions.md` | Specialty passed per agent |
-| Slice reviewers | `prompts/base-sliced-instructions.md` | 500-line slices |
-| Judge | `prompts/base-and-bundle-judge-template.md` | One per snapshot |
+| Whole-diff specialists | `prompts/production/whole-instructions.md` | Specialty passed per agent |
+| Slice reviewers | `prompts/production/sliced-instructions.md` | 500-line slices |
+| Judge | `prompts/production/judge-instructions.md` | One per snapshot |
+| Core review and judge text | `prompts/production/prompt.txt`, `judge.txt` | Read by all agents |
 | Test lane agent / judge | `prompts/test-agent-instructions.md`, `prompts/test-judge-instructions.md` | Experimental |
 | Bundle reviewer | `prompts/bundle-reviewer-instructions.md` | Experimental |
 
@@ -68,11 +83,11 @@ Where the 11 misses went: 6 never raised, 4 kept but cut off by the publish cut,
 
 ## Reproducing
 
-Scripts contain placeholders for local paths: `<ROOT>` (working root), `<GT_PRIVATE>` (private ground truth), `<WORKSPACE>` (tools and sandboxes), `<CLAUDE_SESSION_DIR>`. Set these before running. The orchestration scripts target the Claude Code Workflow tool (`agent()`, `parallel()`). Steps are listed in `docs/RUNBOOK.md`. Snapshot building (`tools/build_ctx18.py`) needs a TensorRT-LLM clone and public git fetches.
+The experiment scripts (v18 lanes, grading, gate tooling) still contain placeholders for local paths: `<ROOT>` (working root), `<GT_PRIVATE>` (private ground truth), `<WORKSPACE>` (tools and sandboxes), `<CLAUDE_SESSION_DIR>`. Set these before running. The orchestration scripts target the Claude Code Workflow tool (`agent()`, `parallel()`). Steps are listed in `docs/RUNBOOK.md`. Snapshot building (`tools/build_ctx18.py`) needs a TensorRT-LLM clone and public git fetches.
 
 ## Layout
 
-- `prompts/` frozen agent instructions
+- `prompts/production/` production prompts; `prompts/` frozen v18 experiment prompts
 - `workflows/` orchestration scripts (production run, v18 lanes, grading)
 - `tools/` snapshot, decomposition, test tracing, sandbox, audit, scoring, Bash classification
 - `rules/` rules layer runner, rules, scorer
