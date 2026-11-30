@@ -53,10 +53,11 @@ python3 -I tools/build_live_pr.py <pr> <head-sha> --isolated
 # then run workflows/run_live_isolated.js with runs/live<pr>/workflow_args.json
 ```
 
-Status (tested 2026-11-29 on public PR 23032, 95 diff lines, 7 agents, run without the restricted agent type):
-- Layer 1 works: 0 reviewers failed, 27 candidates, the judge returned 27 decisions (8 keep, 11 duplicate, 8 reject; every reject quoted file:line evidence), no missing or unknown ids, no candidate or judge files were created, and no agent used Write or Edit. Pass `agentType: null` in the workflow args to run without the restricted type.
-- Layer 2 is NOT verified. A canary run showed the `review-reader` agent type was "not found" in the session that was already running when the file was added, so the tool allowlist was never exercised. A default-type control agent did have Bash and Write. In the PR run, 7 of 62 tool calls were Bash (all grep and cd lookups), which shows agents use Bash when they have it. To test layer 2, start a fresh Claude Code session in this repo (so the agent file loads) and rerun the canary: the restricted agent should report no shell and no write tool.
-- It does not stop an agent from using Read on an arbitrary path; that needs an OS or container sandbox. The judge still reads every candidate by design, so it can anchor on them.
+Status (tested 2026-11-29 on public PR 23032, 95 diff lines, 7 agents per run):
+- Layer 1 (structured output, inline judge input): works. Run without the restricted type: 27 candidates, 27 decisions, no files created, no Write or Edit.
+- Layer 2 (tool-restricted `review-reader` agent type): works. Canary: the two restricted agents listed only Read, Grep, Glob and StructuredOutput and reported no shell and no write tool (self-reported); a default-type control had Bash, Write and Edit and used both. The type was "not found" until the agent file loaded into the running session, then resolved without a restart. Run with the restricted type: 7 agents, 0 failed, 11 candidates, 11 decisions (4 keep, 4 duplicate, 3 reject), no missing or unknown ids, tool calls were 50 Read, 22 Grep, 2 Glob and 7 StructuredOutput, with no Bash, Write or Edit. Without the restriction, agents used Bash in 7 of 62 calls (grep and cd lookups).
+- Not enforced: the judge's "a rejection must cite file:line" rule (2 of 3 rejections did in the restricted run; 8 of 8 in the first). The candidate count varied between runs (27 vs 11); two runs are not enough to say whether removing Bash changed recall, so do not treat the restricted type as equivalent to v2 without a gate.
+- Limits: a Read-only agent can still read any path; stopping that needs an OS or container sandbox. The judge still reads every candidate by design, so it can anchor on them. Pass `agentType: null` in the workflow args to run without the restricted type.
 
 ## Production configuration (config v2)
 
