@@ -11,6 +11,10 @@ ISO = '--isolated' in sys.argv; sys.argv = [a for a in sys.argv if a != '--isola
 pr, sha = sys.argv[1], sys.argv[2]; label = f'{pr}@{sha[:8]}'; repo = 'NVIDIA/TensorRT-LLM'
 HERE = Path(__file__).resolve().parent.parent
 RUNS = Path(os.environ.get('HARNESS_RUNS', 'runs')).resolve(); G = Path(os.environ.get('TRTLLM_CLONE', 'TensorRT-LLM')).resolve()
+# the read-restriction hook (.claude/hooks/restrict_reads.py) only allows paths under the roots listed here
+_ar = HERE / '.claude' / 'allowed_roots.txt'; _ar.parent.mkdir(exist_ok=True)
+_cur = _ar.read_text().split() if _ar.exists() else []
+if str(RUNS) not in _cur: _ar.write_text('\n'.join(_cur + [str(RUNS)]) + '\n')
 P = HERE / ('prompts/isolated' if ISO else 'prompts/production'); D = RUNS / f'live{pr}'; CTX = RUNS / 'ctx'
 def git(*a): return subprocess.run(['git', *a], capture_output=True, cwd=G)
 def fetch(s):
