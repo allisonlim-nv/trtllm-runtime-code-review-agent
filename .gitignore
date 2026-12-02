@@ -3,3 +3,5 @@ __pycache__/
 .DS_Store
 .claude/allowed_roots.txt
 .claude/hook_log.jsonl
+# Labeled GT stays in Project store only — do not re-add to this public repo.
+tools/fixtures/

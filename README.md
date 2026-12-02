@@ -48,7 +48,7 @@ python3 -I tools/apply_publish_gates.py \
 
 That caps priority by `finding_class` (test suggestions ≤ P2; bugs can be P1), attaches a `publish_qualifier` from structured `confidence` / `impact_today`, and (with the flag) rejects speculative cross-file keeps that lack a traced neighbor edge. Then publish the gated `publish` list in rank order, cut at `8 + floor(diff_lines / 250)`. Nothing posts comments automatically.
 
-Offline $0 regression on the frozen 17 labeled comments: `tools/smoke_publish_gates.sh` (or `python3 -I tools/score_labeled_fixtures.py`).
+Offline $0 smoke (always): `tools/smoke_publish_gates.sh` — runs the speculative cross-file sample and passes even when labeled fixtures are absent. The 17 labeled comments are **not** in this public repo; they live only in the Project store at `package/labeled-review-fixtures/fixtures-22506-22507.json`. To score them: `LABELED_FIXTURES=/path/to/fixtures-22506-22507.json python3 -I tools/score_labeled_fixtures.py` (or pass `--fixtures`). Severity / confidence / reject-without-edge tools stay in `tools/`.
 
 Change models in `workflows/run_live_base.js` (`model: 'sonnet'` for reviewers, `model: 'opus'` for the judge). Changing a model changes the system: re-gate before trusting the v18 numbers.
 
