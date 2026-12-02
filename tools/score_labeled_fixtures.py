@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -30,7 +31,23 @@ from severity_policy import (  # noqa: E402
     render_confidence_qualifier,
 )
 
-DEFAULT_FIXTURES = _TOOLS / "fixtures" / "labeled-22506-22507.json"
+# Labeled GT stays outside this public repo (Project store package only).
+STORE_FIXTURES = Path(
+    "/cursor/stores/bc-989c8c53-819a-4e5b-9cb8-a22e13af1b61"
+    "/package/labeled-review-fixtures/fixtures-22506-22507.json"
+)
+
+
+def resolve_fixtures_path(explicit: Optional[Path] = None) -> Optional[Path]:
+    """Resolve labeled fixtures: --fixtures, else LABELED_FIXTURES, else store path."""
+    if explicit is not None:
+        return explicit
+    env = (os.environ.get("LABELED_FIXTURES") or "").strip()
+    if env:
+        return Path(env)
+    if STORE_FIXTURES.is_file():
+        return STORE_FIXTURES
+    return None
 
 # Bodies that trigger speculative-cross-file annotate heuristics for T3/T6.
 SPECULATIVE_BODY = (
@@ -232,8 +249,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     p.add_argument(
         "--fixtures",
         type=Path,
-        default=DEFAULT_FIXTURES,
-        help="labeled fixtures JSON (default: tools/fixtures/labeled-22506-22507.json)",
+        default=None,
+        help=(
+            "labeled fixtures JSON (not shipped in this repo). "
+            "Default: $LABELED_FIXTURES, else Project store "
+            "package/labeled-review-fixtures/fixtures-22506-22507.json"
+        ),
     )
     p.add_argument("--json-out", type=Path, help="write full score JSON")
     p.add_argument(
@@ -243,7 +264,17 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     )
     args = p.parse_args(argv)
 
-    fixtures = json.loads(args.fixtures.read_text())
+    fixtures_path = resolve_fixtures_path(args.fixtures)
+    if fixtures_path is None or not fixtures_path.is_file():
+        print(
+            "score_labeled_fixtures: labeled fixtures not found in-repo.\n"
+            "Pass --fixtures PATH, set LABELED_FIXTURES, or use the Project store copy:\n"
+            f"  {STORE_FIXTURES}",
+            file=sys.stderr,
+        )
+        return 2
+
+    fixtures = json.loads(fixtures_path.read_text())
     result = score_fixtures(
         fixtures,
         reject_cross_file_without_edge=not args.no_reject_cross_file_without_edge,
