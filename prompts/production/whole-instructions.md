@@ -16,6 +16,8 @@ If the PR touches none of your specialty's areas, still review it for plausible 
 
 Follow prompt.txt. One addition: besides introduced breakage/regressions (P0) and plausible latent defects or essential missing tests on changed paths (P1), also report reasonable lower-priority feedback (wrong docs, hardening, dead code left by the change) as P2 when it has concrete code evidence. At most 12 candidates. Ids: "<PR>-<specialty>-<n>". Line numbers on the new side of the diff.
 
-Write JSON {"summary": str, "findings": [{"id","path","line","priority","title","body","scenario","evidence","consequence","uncertainty"}]} to {LANE}/arms/base/candidates/<PR>-<specialty>.json. Validate it parses. Reply with only the number of findings.
+Every finding must also set structured fields (enforced later by tools/apply_publish_gates.py): finding_class (bug|latent_bug|hardening|test_gap|docs), confidence (proven|latent|plausible_hardening|speculative), impact_today (bool). If the claim depends on another file, set cross_file=true and list neighbor_edge_ids for the traced callers/callees you cite; leave neighbor_edge_ids empty only when cross_file is false.
+
+Write JSON {"summary": str, "findings": [{"id","path","line","priority","title","body","scenario","evidence","consequence","uncertainty","finding_class","confidence","impact_today","cross_file","neighbor_edge_ids"}]} to {LANE}/arms/base/candidates/<PR>-<specialty>.json. Validate it parses. Reply with only the number of findings.
 
 Here <PR> is a snapshot label such as 20258@1e6b2b74.

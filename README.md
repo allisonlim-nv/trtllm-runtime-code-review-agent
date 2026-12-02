@@ -36,7 +36,19 @@ export HARNESS_RUNS=$PWD/runs               # output root (default ./runs)
 python3 -I tools/build_live_pr.py <pr-number> <head-sha>
 ```
 
-This writes `runs/live<pr>/` (diff, slices, instruction files, `workflow_args.json`) and `runs/ctx/<label>/` (repo checkout at the PR commit plus the base version of changed files). Then, in Claude Code, ask it to run `workflows/run_live_base.js` with `runs/live<pr>/workflow_args.json` as the args. Results land in `runs/live<pr>/arms/base/judge/<label>.json`. Publish the judge's `keep` decisions in rank order, cut at `8 + floor(diff_lines / 250)`. Nothing posts comments automatically.
+This writes `runs/live<pr>/` (diff, slices, instruction files, `workflow_args.json`) and `runs/ctx/<label>/` (repo checkout at the PR commit plus the base version of changed files). Then, in Claude Code, ask it to run `workflows/run_live_base.js` with `runs/live<pr>/workflow_args.json` as the args. Results land in `runs/live<pr>/arms/base/judge/<label>.json`. Before publishing, run the code gates:
+
+```bash
+python3 -I tools/apply_publish_gates.py \
+  --candidates runs/live<pr>/arms/base/candidates \
+  --judge runs/live<pr>/arms/base/judge/<label>.json \
+  --out runs/live<pr>/arms/base/gated/<label>.json \
+  --reject-cross-file-without-edge
+```
+
+That caps priority by `finding_class` (test suggestions ≤ P2; bugs can be P1), attaches a `publish_qualifier` from structured `confidence` / `impact_today`, and (with the flag) rejects speculative cross-file keeps that lack a traced neighbor edge. Then publish the gated `publish` list in rank order, cut at `8 + floor(diff_lines / 250)`. Nothing posts comments automatically.
+
+Offline $0 regression on the frozen 17 labeled comments: `tools/smoke_publish_gates.sh` (or `python3 -I tools/score_labeled_fixtures.py`).
 
 Change models in `workflows/run_live_base.js` (`model: 'sonnet'` for reviewers, `model: 'opus'` for the judge). Changing a model changes the system: re-gate before trusting the v18 numbers.
 

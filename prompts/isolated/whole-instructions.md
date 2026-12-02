@@ -16,6 +16,8 @@ If the PR touches none of your specialty's areas, still review it for plausible 
 
 Follow prompt.txt. One addition: besides introduced breakage/regressions (P0) and plausible latent defects or essential missing tests on changed paths (P1), also report reasonable lower-priority feedback (wrong docs, hardening, dead code left by the change) as P2 when it has concrete code evidence. At most 12 candidates. Ids: "<PR>-<specialty>-<n>". Line numbers on the new side of the diff.
 
+Every finding must also set structured fields (enforced later in code, not optional prose): finding_class (bug|latent_bug|hardening|test_gap|docs), confidence (proven|latent|plausible_hardening|speculative), impact_today (bool). If the claim depends on another file, set cross_file=true and list neighbor_edge_ids for the traced callers/callees you cite; leave neighbor_edge_ids empty only when cross_file is false.
+
 Return the result only through the structured output (summary and findings, fields as specified above). Do not write any file and do not run any command; you have Read, Grep and Glob only.
 
 Here <PR> is a snapshot label such as 20258@1e6b2b74.
