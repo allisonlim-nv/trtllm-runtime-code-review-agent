@@ -34,9 +34,14 @@ Needs Claude Code with the Workflow tool, `gh` logged in, and a local clone of N
 export TRTLLM_CLONE=/path/to/TensorRT-LLM   # local clone; public shas are fetched into it
 export HARNESS_RUNS=$PWD/runs               # output root (default ./runs)
 python3 -I tools/build_live_pr.py <pr-number> <head-sha>
+# optional Arm B / I3 packing (off by default — production stays path-order <=500):
+python3 -I tools/build_live_pr.py <pr-number> <head-sha> --function-slices
+# or: HARNESS_FUNCTION_SLICES=1 python3 -I tools/build_live_pr.py <pr> <head-sha>
 ```
 
 This writes `runs/live<pr>/` (diff, slices, instruction files, `workflow_args.json`) and `runs/ctx/<label>/` (repo checkout at the PR commit plus the base version of changed files). Then, in Claude Code, ask it to run `workflows/run_live_base.js` with `runs/live<pr>/workflow_args.json` as the args. Results land in `runs/live<pr>/arms/base/judge/<label>.json`. Publish the judge's `keep` decisions in rank order, cut at `8 + floor(diff_lines / 250)`. Nothing posts comments automatically.
+
+**Function slices (I3, flagged):** default packing is Arm A — whole files in path order into ≤500-line slices (oversized file alone). Pass `--function-slices` or set `HARNESS_FUNCTION_SLICES=1` for Arm B: files >500 diff lines split at hunk/function boundaries into ≤~400-line units (`tools/function_slicer.py`). Pack/smoke only so far; the STRUCTURAL-ARM reviewer gate is still required before ADOPT.
 
 Change models in `workflows/run_live_base.js` (`model: 'sonnet'` for reviewers, `model: 'opus'` for the judge). Changing a model changes the system: re-gate before trusting the v18 numbers.
 
@@ -68,7 +73,7 @@ Status (tested 2026-11-29 on public PR 23032, 95 diff lines, 7 agents per run):
 | Part | Prompt | Notes |
 |---|---|---|
 | Whole-diff specialists | `prompts/production/whole-instructions.md` | Specialty passed per agent |
-| Slice reviewers | `prompts/production/sliced-instructions.md` | 500-line slices |
+| Slice reviewers | `prompts/production/sliced-instructions.md` | ≤500-line path-order slices (default); `--function-slices` → I3 ≤~400 units |
 | Judge | `prompts/production/judge-instructions.md` | One per snapshot |
 | Core review and judge text | `prompts/production/prompt.txt`, `judge.txt` | Read by all agents |
 | Test lane agent / judge | `prompts/test-agent-instructions.md`, `prompts/test-judge-instructions.md` | Experimental |
@@ -112,7 +117,7 @@ The experiment scripts (v18 lanes, grading, gate tooling) still contain placehol
 - `prompts/isolated/` prompts for isolated mode; `.claude/agents/` tool-restricted agent type
 - `prompts/production/` production prompts; `prompts/` frozen v18 experiment prompts
 - `workflows/` orchestration scripts (production run, v18 lanes, grading)
-- `tools/` snapshot, decomposition, test tracing, sandbox, audit, scoring, Bash classification
+- `tools/` snapshot, decomposition, test tracing, sandbox, audit, scoring, Bash classification; `function_slicer.py` (I3, flagged from `build_live_pr.py`)
 - `rules/` rules layer runner, rules, scorer
 - `docs/` runbook, v18 log, rules spec and classification, v19 gate registration
 - `MANIFEST.sha256` file hashes
