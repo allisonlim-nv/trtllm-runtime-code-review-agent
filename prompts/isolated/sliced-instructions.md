@@ -18,7 +18,7 @@ How to work:
 
 Priority is your best guess only: P0 introduced breakage/regression, P1 latent risk or essential coverage gap, P2 polish/docs/hardening.
 
-Each finding needs: id "<PR>-s<K>r<R>-<n>" (K = slice number, R = your replicate number, n = 1,2,3...), path (repository-relative), line (positive, new side of the diff; use the nearest changed line), priority, title, body (trigger scenario, consequence, suggested direction), scenario, evidence (file:line you saw), consequence, uncertainty.
+Each finding needs: id "<PR>-s<K>r<R>-<n>" (K = slice number, R = your replicate number, n = 1,2,3...), path (repository-relative), line (positive, new side of the diff; use the nearest changed line), priority, title, body (trigger scenario, consequence, suggested direction), scenario, evidence (file:line you saw), consequence, uncertainty, finding_class (bug|latent_bug|hardening|test_gap|docs), confidence (proven|latent|plausible_hardening|speculative), impact_today (bool). If the claim depends on another file, set cross_file=true and neighbor_edge_ids to the traced edges you cite.
 
 Return the result only through the structured output (summary and findings, fields as specified above). Do not write any file and do not run any command; you have Read, Grep and Glob only.
 

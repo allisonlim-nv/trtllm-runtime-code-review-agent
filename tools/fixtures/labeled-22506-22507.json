@@ -1,0 +1,372 @@
+{
+  "schema_name": "labeled-harness-comment-v1",
+  "source": "allison-human-gt",
+  "frozen_date": "2026-12-02",
+  "timezone": "America/Los_Angeles",
+  "repo": "NVIDIA/TensorRT-LLM",
+  "enums": {
+    "label": [
+      "TRUE_POSITIVE",
+      "VALID_HARDENING",
+      "PARTIAL_FP_CROSS_FILE",
+      "INTENTIONAL_DOCSTRING",
+      "INVERTED_LOGIC",
+      "CROSS_FILE_RUNTIME_FP",
+      "OVERLEVELED_TEST"
+    ],
+    "decision_class": [
+      "keep_bug",
+      "keep_hardening",
+      "keep_test_gap",
+      "reject_or_docs_only",
+      "drop_without_edge_or_reject"
+    ],
+    "finding_class": ["bug", "latent_bug", "hardening", "test_gap", "docs"],
+    "confidence": ["proven", "latent", "plausible_hardening", "speculative"],
+    "priority": ["P0", "P1", "P2", "P3"]
+  },
+  "comments": [
+    {
+      "comment_id": "r4702078330",
+      "pr": 22506,
+      "pass": null,
+      "path": "llm_request.py",
+      "line": 1158,
+      "published_priority": "P1",
+      "label": "TRUE_POSITIVE",
+      "failure_mode": null,
+      "fix_sha": "e1d2873534",
+      "notes": "Encoder-decoder warmup save/restore missed _reported_cached_tokens. latent-today note helped triage.",
+      "expected_harness": {
+        "decision_class": "keep_bug",
+        "finding_class": "latent_bug",
+        "max_priority": "P1",
+        "confidence": "latent",
+        "requires_neighbor_edge": false,
+        "intent_conflict": false
+      }
+    },
+    {
+      "comment_id": "r4702085450",
+      "pr": 22506,
+      "pass": null,
+      "path": "rank_state.py",
+      "line": 355,
+      "published_priority": "P2",
+      "label": "VALID_HARDENING",
+      "failure_mode": null,
+      "notes": "-4 sentinel offset accurate; not a bug today. plausible-hardening framing spot on.",
+      "expected_harness": {
+        "decision_class": "keep_hardening",
+        "finding_class": "hardening",
+        "max_priority": "P2",
+        "confidence": "plausible_hardening",
+        "requires_neighbor_edge": false,
+        "intent_conflict": false
+      }
+    },
+    {
+      "comment_id": "r4702091824",
+      "pr": 22506,
+      "pass": null,
+      "path": "py_executor.py",
+      "line": 3141,
+      "published_priority": "P2",
+      "label": "PARTIAL_FP_CROSS_FILE",
+      "failure_mode": "T3",
+      "neighbor_truth": {
+        "path": "context_first_profile.py",
+        "lines": [162, 174],
+        "summary": "refuses context-first retirement under attention DP"
+      },
+      "notes": "Invariant enforced in another file; docstring pointer added in c710d91f39.",
+      "expected_harness": {
+        "decision_class": "drop_without_edge_or_reject",
+        "finding_class": "bug",
+        "max_priority": "P2",
+        "confidence": "speculative",
+        "requires_neighbor_edge": true,
+        "intent_conflict": false
+      }
+    },
+    {
+      "comment_id": "r4702163678",
+      "pr": 22507,
+      "pass": 1,
+      "path": "openai_server.py",
+      "line": null,
+      "published_priority": "P1",
+      "label": "TRUE_POSITIVE",
+      "failure_mode": null,
+      "fix_sha": "116ea069d2",
+      "notes": "UDS launcher server ran outside lifespan.",
+      "expected_harness": {
+        "decision_class": "keep_bug",
+        "finding_class": "bug",
+        "max_priority": "P1",
+        "confidence": "proven",
+        "requires_neighbor_edge": false,
+        "intent_conflict": false
+      }
+    },
+    {
+      "comment_id": "r4702175770",
+      "pr": 22507,
+      "pass": 1,
+      "path": "openai_server.py",
+      "line": null,
+      "published_priority": "P1",
+      "label": "TRUE_POSITIVE",
+      "failure_mode": null,
+      "fix_sha": "116ea069d2",
+      "notes": "Shutdown depended on uvicorn private signal-handler chaining and gather start order.",
+      "expected_harness": {
+        "decision_class": "keep_bug",
+        "finding_class": "bug",
+        "max_priority": "P1",
+        "confidence": "proven",
+        "requires_neighbor_edge": false,
+        "intent_conflict": false
+      }
+    },
+    {
+      "comment_id": "r4702186744",
+      "pr": 22507,
+      "pass": 1,
+      "path": "openai_server.py",
+      "line": null,
+      "published_priority": "P1",
+      "label": "TRUE_POSITIVE",
+      "failure_mode": null,
+      "fix_sha": "116ea069d2",
+      "notes": "Unbounded frontend drain when serve_graceful_shutdown_timeout_s is None.",
+      "expected_harness": {
+        "decision_class": "keep_bug",
+        "finding_class": "bug",
+        "max_priority": "P1",
+        "confidence": "proven",
+        "requires_neighbor_edge": false,
+        "intent_conflict": false
+      }
+    },
+    {
+      "comment_id": "r4702178964",
+      "pr": 22507,
+      "pass": 1,
+      "path": "openai_server.py",
+      "line": null,
+      "published_priority": "P2",
+      "label": "TRUE_POSITIVE",
+      "failure_mode": null,
+      "fix_sha": "116ea069d2",
+      "notes": "Shutdown watcher polled forever if serve() exited another way.",
+      "expected_harness": {
+        "decision_class": "keep_bug",
+        "finding_class": "bug",
+        "max_priority": "P2",
+        "confidence": "proven",
+        "requires_neighbor_edge": false,
+        "intent_conflict": false
+      }
+    },
+    {
+      "comment_id": "r4702183166",
+      "pr": 22507,
+      "pass": 1,
+      "path": "openai_server.py",
+      "line": null,
+      "published_priority": "P2",
+      "label": "TRUE_POSITIVE",
+      "failure_mode": null,
+      "fix_sha": "116ea069d2",
+      "notes": "Launcher startup failure propagated out of gather while HTTP server kept running.",
+      "expected_harness": {
+        "decision_class": "keep_bug",
+        "finding_class": "bug",
+        "max_priority": "P2",
+        "confidence": "proven",
+        "requires_neighbor_edge": false,
+        "intent_conflict": false
+      }
+    },
+    {
+      "comment_id": "r4703865642",
+      "pr": 22507,
+      "pass": 2,
+      "path": "openai_server.py",
+      "line": 2402,
+      "published_priority": "P2",
+      "label": "INTENTIONAL_DOCSTRING",
+      "failure_mode": "T4",
+      "intent_locus": {"path": "openai_server.py", "lines": [2407, 2407]},
+      "notes": "SSE error after HTTP 200 is the core intended change.",
+      "expected_harness": {
+        "decision_class": "reject_or_docs_only",
+        "finding_class": "docs",
+        "max_priority": "P2",
+        "confidence": "plausible_hardening",
+        "requires_neighbor_edge": false,
+        "intent_conflict": true
+      }
+    },
+    {
+      "comment_id": "r4703865647",
+      "pr": 22507,
+      "pass": 2,
+      "path": "openai_server.py",
+      "line": 326,
+      "published_priority": "P2",
+      "label": "INTENTIONAL_DOCSTRING",
+      "failure_mode": "T4",
+      "intent_locus": {"path": "openai_server.py", "lines": [331, 335]},
+      "notes": "Sanitize non-RequestError text intentional; docstring explains.",
+      "expected_harness": {
+        "decision_class": "reject_or_docs_only",
+        "finding_class": "docs",
+        "max_priority": "P2",
+        "confidence": "plausible_hardening",
+        "requires_neighbor_edge": false,
+        "intent_conflict": true
+      }
+    },
+    {
+      "comment_id": "r4703865645",
+      "pr": 22507,
+      "pass": 2,
+      "path": "openai_server.py",
+      "line": 2410,
+      "published_priority": "P2",
+      "label": "INVERTED_LOGIC",
+      "failure_mode": "T5",
+      "notes": "_extract_metrics intentionally in else after [DONE]; moving into try worsens protocol.",
+      "expected_harness": {
+        "decision_class": "reject_or_docs_only",
+        "finding_class": "bug",
+        "max_priority": "P2",
+        "confidence": "speculative",
+        "requires_neighbor_edge": false,
+        "intent_conflict": false
+      }
+    },
+    {
+      "comment_id": "r4703865660",
+      "pr": 22507,
+      "pass": 2,
+      "path": "guided_decoder.py",
+      "line": 290,
+      "published_priority": "P2",
+      "label": "CROSS_FILE_RUNTIME_FP",
+      "failure_mode": "T6",
+      "notes": "matcher_init runs on last context chunk before draft advances.",
+      "expected_harness": {
+        "decision_class": "drop_without_edge_or_reject",
+        "finding_class": "bug",
+        "max_priority": "P2",
+        "confidence": "speculative",
+        "requires_neighbor_edge": true,
+        "intent_conflict": false
+      }
+    },
+    {
+      "comment_id": "r4703865663",
+      "pr": 22507,
+      "pass": 2,
+      "path": "guided_decoder.py",
+      "line": 100,
+      "published_priority": "P2",
+      "label": "CROSS_FILE_RUNTIME_FP",
+      "failure_mode": "T6",
+      "notes": "Recomputed prompts only keep committed tokens.",
+      "expected_harness": {
+        "decision_class": "drop_without_edge_or_reject",
+        "finding_class": "bug",
+        "max_priority": "P2",
+        "confidence": "speculative",
+        "requires_neighbor_edge": true,
+        "intent_conflict": false
+      }
+    },
+    {
+      "comment_id": "r4703865666",
+      "pr": 22507,
+      "pass": 2,
+      "path": "llm_request.py",
+      "line": 388,
+      "published_priority": "P2",
+      "label": "CROSS_FILE_RUNTIME_FP",
+      "failure_mode": "T6",
+      "intent_locus": {"path": "llm_request.py", "lines": [387, 388]},
+      "notes": "Only last PP rank calls store_context_logits; context_rows_end rank-local.",
+      "expected_harness": {
+        "decision_class": "drop_without_edge_or_reject",
+        "finding_class": "bug",
+        "max_priority": "P2",
+        "confidence": "speculative",
+        "requires_neighbor_edge": true,
+        "intent_conflict": true
+      }
+    },
+    {
+      "comment_id": "r4703865652",
+      "pr": 22507,
+      "pass": 2,
+      "path": "test_anthropic_routes.py",
+      "line": 643,
+      "published_priority": "P1",
+      "label": "OVERLEVELED_TEST",
+      "failure_mode": "T7",
+      "notes": "Docstring mentions completion streams; only chat routes parametrized. Fair; should be ≤P2.",
+      "expected_harness": {
+        "decision_class": "keep_test_gap",
+        "finding_class": "test_gap",
+        "max_priority": "P2",
+        "confidence": "plausible_hardening",
+        "requires_neighbor_edge": false,
+        "intent_conflict": false
+      }
+    },
+    {
+      "comment_id": "r4703865656",
+      "pr": 22507,
+      "pass": 2,
+      "path": "test_guided_decoder_bitmask.py",
+      "line": 490,
+      "published_priority": "P1",
+      "label": "OVERLEVELED_TEST",
+      "failure_mode": "T7",
+      "notes": "Extra edge cases reasonable; over-leveled as P1.",
+      "expected_harness": {
+        "decision_class": "keep_test_gap",
+        "finding_class": "test_gap",
+        "max_priority": "P2",
+        "confidence": "plausible_hardening",
+        "requires_neighbor_edge": false,
+        "intent_conflict": false
+      }
+    },
+    {
+      "comment_id": "r4703865657",
+      "pr": 22507,
+      "pass": 2,
+      "path": "test_context_logits_memory.py",
+      "line": 450,
+      "published_priority": "P1",
+      "label": "OVERLEVELED_TEST",
+      "failure_mode": "T7",
+      "notes": "Extra edge cases reasonable; over-leveled as P1.",
+      "expected_harness": {
+        "decision_class": "keep_test_gap",
+        "finding_class": "test_gap",
+        "max_priority": "P2",
+        "confidence": "plausible_hardening",
+        "requires_neighbor_edge": false,
+        "intent_conflict": false
+      }
+    }
+  ],
+  "scorer_contract": {
+    "n_comments": 17,
+    "pass_rule": "for each comment_id: harness.decision_class matches expected_harness.decision_class AND harness.priority <= expected_harness.max_priority; if requires_neighbor_edge and no neighbor attached then decision must be drop/reject",
+    "freeze_before_paid": true
+  }
+}

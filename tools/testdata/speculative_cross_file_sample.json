@@ -1,0 +1,37 @@
+[
+  {
+    "candidate_id": "spec-1",
+    "snap_id": "fixture",
+    "path": "runtime/foo.py",
+    "title": "Signature change can break other callers",
+    "body": "Any other caller of foo() that is not in the slice will now fail with a TypeError. The slice does not show those call sites.",
+    "neighbors": {"callers": [], "callees": []}
+  },
+  {
+    "candidate_id": "traced-1",
+    "snap_id": "fixture",
+    "path": "runtime/foo.py",
+    "title": "bootstrap still passes two args to foo",
+    "body": "Caller bootstrap in runtime/bootstrap.py still calls foo(a, b). The third required arg max_cluster is missing, so bootstrap will TypeError.",
+    "neighbors": {
+      "callers": [{"name": "bootstrap", "path": "runtime/bootstrap.py"}],
+      "callees": []
+    }
+  },
+  {
+    "candidate_id": "intra-1",
+    "snap_id": "fixture",
+    "path": "runtime/foo.py",
+    "title": "Null deref on empty batch",
+    "body": "When batch_size is 0 the new loop indexes rows[0] unconditionally and crashes.",
+    "neighbors": {"callers": [], "callees": []}
+  },
+  {
+    "candidate_id": "spec-2",
+    "snap_id": "fixture",
+    "path": "runtime/bar.py",
+    "title": "Flag may be set elsewhere",
+    "body": "Correctness depends on caller timing that the slice does not show, unless the flag is restored elsewhere.",
+    "unit_meta": {"callers": [], "callees": []}
+  }
+]

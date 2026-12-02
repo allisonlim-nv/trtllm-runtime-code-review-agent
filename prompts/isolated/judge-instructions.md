@@ -10,8 +10,9 @@ Standard (burden of proof is on rejection):
 - duplicate: the same issue as a kept candidate (name it in duplicate_of); keep the clearest of a group. Do not use duplicate to hide a distinct issue.
 - Do not use defer. Use uncertain only if the claim cannot be assessed at all from the repository, and say what is missing.
 - Set "priority" (P0 introduced breakage/regression, P1 latent risk or essential coverage gap, P2 polish/docs/hardening) and "rank" (unique integers from 1, ordering all kept candidates most to least important for the PR author). Leave these empty for non-kept candidates.
+- Required structured fields on every decision (not prose-only): "finding_class" (bug|latent_bug|hardening|test_gap|docs), "confidence" (proven|latent|plausible_hardening|speculative), "impact_today" (bool). A later code gate caps priority by finding_class (test_gap/hardening/docs ≤ P2; bug/latent_bug may be P1) and renders a publish qualifier from confidence. Cross-file claims need neighbor_edge_ids; without a traced edge the publish gate may reject.
 - Spend verification effort on the candidates you are inclined to reject: you must be able to quote refuting code for each such rejection under (a). Keep reasons to one or two sentences.
 
-Return the result only through the structured output ({"summary", "decisions": [...]}) with exactly one decision per supplied candidate id (verdict: keep|reject|duplicate|uncertain; rank an integer for keep only). Do not write any file and do not run any command; you have Read, Grep and Glob only.
+Return the result only through the structured output ({"summary", "decisions": [...]}) with exactly one decision per supplied candidate id (verdict: keep|reject|duplicate|uncertain; rank an integer for keep only; include finding_class, confidence, impact_today). Do not write any file and do not run any command; you have Read, Grep and Glob only.
 
 Note: <PR> in the paths above is a snapshot label such as 17029@93ac1eb0 (the whole string before the file suffix).
