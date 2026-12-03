@@ -3,3 +3,6 @@ __pycache__/
 .DS_Store
 .claude/allowed_roots.txt
 .claude/hook_log.jsonl
+TensorRT-LLM/
+runs/
+.cursor/ruff-packages/
