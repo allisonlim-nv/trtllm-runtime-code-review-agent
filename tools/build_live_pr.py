@@ -7,6 +7,7 @@ Writes $HARNESS_RUNS/ctx/<label>/{tree,base-of-changed-files,README.md} and $HAR
 Instruction files come from prompts/production/ with {LANE} and {CTX} substituted."""
 import os, sys, json, re, shutil, subprocess, time
 from pathlib import Path
+from publish_cut import publish_cut
 ISO = '--isolated' in sys.argv; sys.argv = [a for a in sys.argv if a != '--isolated']
 pr, sha = sys.argv[1], sys.argv[2]; label = f'{pr}@{sha[:8]}'; repo = 'NVIDIA/TensorRT-LLM'
 HERE = Path(__file__).resolve().parent.parent
@@ -60,4 +61,4 @@ for i, x in enumerate(sl, 1): (sd / f's{i}.diff').write_text(''.join(x))
 reps = 3 if len(sl) == 1 else 1
 args = {'L': label, 'sl': [[i, r] for i in range(1, len(sl) + 1) for r in range(1, reps + 1)], 'size': s.count('\n')}
 json.dump({'D': str(D), 'labels': [args]}, open(D / 'workflow_args.json', 'w'))
-print(label, 'files', len(files), 'diff lines', args['size'], 'slices', len(sl), 'slice reviewers', len(args['sl']), 'cut N', 8 + args['size'] // 250)
+print(label, 'files', len(files), 'diff lines', args['size'], 'slices', len(sl), 'slice reviewers', len(args['sl']), 'cut N', publish_cut(args['size']))
