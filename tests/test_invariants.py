@@ -64,3 +64,9 @@ def test_review_reader_is_read_only_with_hook():
 
 def test_smoke_regression():
     subprocess.run(["bash", str(ROOT / "tools/smoke_publish_gates.sh")], check=True, capture_output=True)
+
+
+def test_build_live_pr_imports_under_isolated_mode():
+    """Tools are run with `python3 -I` (no script dir on sys.path); imports must still resolve."""
+    r = subprocess.run([sys.executable, "-I", str(ROOT / "tools/build_live_pr.py")], capture_output=True, text=True)
+    assert "ModuleNotFoundError" not in r.stderr and "ImportError" not in r.stderr, r.stderr

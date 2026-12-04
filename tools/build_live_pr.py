@@ -7,6 +7,7 @@ Writes $HARNESS_RUNS/ctx/<label>/{tree,base-of-changed-files,README.md} and $HAR
 Instruction files come from prompts/production/ with {LANE} and {CTX} substituted."""
 import os, sys, json, re, shutil, subprocess, time
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from publish_cut import publish_cut
 ISO = '--isolated' in sys.argv; sys.argv = [a for a in sys.argv if a != '--isolated']
 pr, sha = sys.argv[1], sys.argv[2]; label = f'{pr}@{sha[:8]}'; repo = 'NVIDIA/TensorRT-LLM'
