@@ -1,0 +1,6 @@
+{"prs": [
+ {"label": "fixA", "kind": "fix", "fix_items": [{"item_id": "fixA-1", "tier": "post_merge_fix", "fix_patch_file": "patches/fixA-1.diff"}]},
+ {"label": "fixB", "kind": "fix", "fix_items": [{"item_id": "fixB-1", "tier": "in_pr_change", "fix_patch_file": "patches/fixB-1.diff"}]},
+ {"label": "ctl1", "kind": "control", "control_basis": "no commit touching changed files within 60d of merge"},
+ {"label": "ctl2", "kind": "control", "control_basis": "no commit touching changed files within 60d of merge"}
+]}

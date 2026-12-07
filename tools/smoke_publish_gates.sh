@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# $0 smoke: speculative annotate sample + labeled 17-fixture regression.
+# $0 smoke (gate-logic unit test, not a quality eval): speculative annotate sample + labeled 17-fixture regression.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"

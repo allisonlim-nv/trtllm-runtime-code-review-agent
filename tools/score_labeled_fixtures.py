@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""$0 regression: apply publish gates to the 17 labeled fixtures (offline).
+"""Gate-logic unit test, NOT a quality eval: apply publish gates to the 17 labeled fixtures (offline).
+
+The gates were written from these same comments and the expected values come from the fixture itself, so a pass only shows the rules
+still do what they were written to do. Use tools/score_fix_eval.py on fresh PRs to judge quality.
 
 Builds synthetic harness keep-decisions that mirror the published mistakes
 (overleveled tests, speculative cross-file, etc.), runs apply_publish_gates,

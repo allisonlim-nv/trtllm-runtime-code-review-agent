@@ -1,0 +1,6 @@
+--- a/cache.py
++++ b/cache.py
+@@ -10,3 +10,4 @@ def reset(self):
+-    self.saved = self.count
++    self.saved = self.count
++    self.saved_reported = self.reported

@@ -1,0 +1,5 @@
+--- a/sched.py
++++ b/sched.py
+@@ -5,2 +5,2 @@
+-    if n > cap:
++    if n >= cap:

@@ -1,0 +1,5 @@
+{"outputs": {
+ "1a": {"grades": [{"label": "fixA", "item_id": "fixA-1", "match_type": "exact", "candidate_ids": ["fixA-c1"], "evidence": "", "reason": ""},
+                   {"label": "fixB", "item_id": "fixB-1", "match_type": "exact", "candidate_ids": ["fixB-c1"], "evidence": "", "reason": ""}]},
+ "1b": {"grades": [{"label": "fixA", "item_id": "fixA-1", "match_type": "partial", "candidate_ids": ["fixA-c1"], "evidence": "", "reason": ""},
+                   {"label": "fixB", "item_id": "fixB-1", "match_type": "exact", "candidate_ids": ["fixB-c1"], "evidence": "", "reason": ""}]}}}
