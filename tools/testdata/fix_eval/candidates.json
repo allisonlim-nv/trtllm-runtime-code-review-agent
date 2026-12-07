@@ -1,0 +1,5 @@
+{"fixA": [{"candidate_id": "fixA-c1", "path": "cache.py", "line": 11, "title": "reported counter not restored", "body": "reset saves count but not reported", "kept": true, "published": true},
+          {"candidate_id": "fixA-c2", "path": "cache.py", "line": 30, "title": "unrelated nit", "body": "x", "kept": true, "published": true}],
+ "fixB": [{"candidate_id": "fixB-c1", "path": "sched.py", "line": 5, "title": "off by one at cap", "body": "n > cap admits cap+1", "kept": true, "published": false}],
+ "ctl1": [{"candidate_id": "ctl1-c1", "path": "a.py", "line": 1, "title": "speculative", "body": "x", "kept": true, "published": true}],
+ "ctl2": []}
