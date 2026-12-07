@@ -48,8 +48,9 @@ def test_post_merge_fix_and_revert_tiers():
 def test_overlapping_later_pr_without_fix_wording_blocks_control_and_is_not_an_item():
     c = base(extra={f"repos/{R}/issues/1/timeline": [xref(2)], f"repos/{R}/pulls/2": pr(2, FIXD, title="Add feature"),
                     f"repos/{R}/pulls/2/files": [{"filename": "a.py", "patch": PATCH}]})
-    r = F.analyze_pr(c, R, 1, O)
+    r = F.analyze_pr(c, R, 1, {**O, "strict_controls": True})
     assert r["entries"] == [] and r["control"] is None and any("no fix wording" in s["reason"] for s in r["skipped"])
+    assert F.analyze_pr(c, R, 1, O)["control"] is not None
 
 
 def test_fix_outside_window_or_before_merge_or_other_files_is_ignored():
@@ -92,11 +93,13 @@ def test_assemble_output_feeds_the_grading_input_builder(tmp_path):
     assert len(chunks) == 1 and "n >= cap" in chunks[0]["prs"][0]["items"][0]["fix_patch"]
 
 
-def test_post_merge_signal_is_off_by_default_but_still_blocks_control():
+def test_post_merge_signal_is_off_by_default_and_does_not_block_control_unless_strict():
     c = base(extra={f"repos/{R}/issues/1/timeline": [xref(2)], f"repos/{R}/pulls/2": pr(2, FIXD, title="Fix off-by-one"),
                     f"repos/{R}/pulls/2/files": [{"filename": "a.py", "patch": PATCH}]})
-    r = F.analyze_pr(c, R, 1, {**O, "post_merge": False})
+    r = F.analyze_pr(c, R, 1, {**O, "post_merge": False, "strict_controls": True})
     assert r["entries"] == [] and r["control"] is None and any("signal is off" in s["reason"] for s in r["skipped"])
+    r = F.analyze_pr(c, R, 1, {**O, "post_merge": False})
+    assert r["entries"] == [] and r["control"] is not None
 
 
 def _trusted_setup(body="this can overflow when n == cap", edit=True, replies=False):
@@ -128,3 +131,20 @@ def test_split_is_stable_per_pr_and_roughly_proportional():
     o = {"heldout_pct": 25, "split_salt": "s"}
     assert all(F.split_of(n, o) == F.split_of(n, o) for n in range(50))
     assert 150 < sum(F.split_of(n, o) == "heldout" for n in range(1000)) < 350
+
+
+def test_force_pushed_trusted_comment_is_recovered_as_comment_only_item():
+    t = _trusted_setup(edit=False)
+    t.d[f"repos/{R}/pulls/1/comments"][0]["original_commit_id"] = "gone"        # not in the PR's commit list any more
+    t.d[f"repos/{R}/commits/gone"] = {"parents": [1], "files": []}              # but GitHub still serves it
+    r = F.analyze_pr(t, R, 1, {**O, "trusted": ["mikeiovine"]})
+    e = r["entries"][0]; assert e["snapshot_sha"] == "gone" and e["item"]["snapshot_orphaned"] and e["item"]["_diff"] is None
+    t2 = _trusted_setup(edit=False); t2.d[f"repos/{R}/pulls/1/comments"][0]["original_commit_id"] = "lost"   # not fetchable: skipped with a reason
+    r2 = F.analyze_pr(t2, R, 1, {**O, "trusted": ["mikeiovine"]})
+    assert r2["entries"] == [] and any("no longer fetchable" in x["reason"] for x in r2["skipped"])
+
+
+def test_force_pushed_comment_from_untrusted_reviewer_is_still_skipped():
+    t = _trusted_setup(edit=False)
+    t.d[f"repos/{R}/pulls/1/comments"][0]["original_commit_id"] = "gone"; t.d[f"repos/{R}/commits/gone"] = {"parents": [1], "files": []}
+    assert F.analyze_pr(t, R, 1, O)["entries"] == []

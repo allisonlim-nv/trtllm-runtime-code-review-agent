@@ -1,5 +1,6 @@
 """Live review of one public PR with the production harness (config v2: 3 Sonnet whole-diff specialists, sliced Sonnet reviewers, one Opus judge, cut 8+floor(lines/250)).
 Usage: python3 -I tools/build_live_pr.py <pr> <head-sha> [--isolated]
+--trust: also write prompts/trust/* (judge panel, claim verifier, refuter, question rewrite) to arms/trust for workflows/run_live_trust.js (implies --isolated).
 --isolated: use prompts/isolated (structured output, no output files, judge gets candidates inline) for workflows/run_live_isolated.js.
 Env: TRTLLM_CLONE = path to a local NVIDIA/TensorRT-LLM clone (default ./TensorRT-LLM); HARNESS_RUNS = output root (default ./runs).
 Needs `gh` logged in. Public GitHub data only; no ground truth exists for a live PR.
@@ -9,7 +10,8 @@ import os, sys, json, re, shutil, subprocess, time
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from publish_cut import publish_cut
-ISO = '--isolated' in sys.argv; sys.argv = [a for a in sys.argv if a != '--isolated']
+from hunks import parse_hunks, render_index
+ISO = '--isolated' in sys.argv or '--trust' in sys.argv; TRUST = '--trust' in sys.argv; sys.argv = [a for a in sys.argv if a not in ('--isolated', '--trust')]
 pr, sha = sys.argv[1], sys.argv[2]; label = f'{pr}@{sha[:8]}'; repo = 'NVIDIA/TensorRT-LLM'
 HERE = Path(__file__).resolve().parent.parent
 RUNS = Path(os.environ.get('HARNESS_RUNS', 'runs')).resolve(); G = Path(os.environ.get('TRTLLM_CLONE', 'TensorRT-LLM')).resolve()
@@ -44,11 +46,20 @@ b = D / 'bundles' / label; b.mkdir(parents=True, exist_ok=True)
 s = f'# PR {pr} at commit {sha[:8]}\n# base {base}\n'
 for f in files: s += f"\n=== FILE: {f['filename']} ({f['status']}) ===\n{f.get('patch') or '[no textual patch]'}\n"
 (b / 'snapshot.diff').write_text(s)
+HUNKS = parse_hunks(s) if TRUST else []
+if TRUST:  # planner input: hunk index, plus one diff file per hunk that unit reviewers can read
+    (b / 'hunks.md').write_text(render_index(HUNKS))
+    hd = D / 'arms/plan/hunks' / label; hd.mkdir(parents=True, exist_ok=True)
+    for h in HUNKS: (hd / f"{h['id']}.diff").write_text(h['text'])
 (D / 'arms/base').mkdir(parents=True, exist_ok=True)
 for x in (() if ISO else ('candidates', 'judge')): (D / 'arms/base' / x).mkdir(parents=True, exist_ok=True)
 for n in ('whole', 'sliced', 'judge'):
     (D / f'arms/base/{n}-instructions.md').write_text((P / f'{n}-instructions.md').read_text().replace('{LANE}', str(D)).replace('{CTX}', str(CTX)))
 for f in ('prompt.txt', 'judge.txt'): shutil.copy(P / f, D / f)
+if TRUST:
+    (D / 'arms/trust').mkdir(parents=True, exist_ok=True)
+    for f in (HERE / 'prompts/trust').glob('*.md'):
+        (D / 'arms/trust' / f.name).write_text(f.read_text().replace('{LANE}', str(D)).replace('{CTX}', str(CTX)))
 parts = [p for p in re.split(r'(?m)^(?==== FILE: )', s) if p.startswith('=== FILE:')]
 sl = []; cur = []; sz = 0
 for f in parts:
@@ -61,5 +72,6 @@ sd = D / 'arms/base/slices' / label; sd.mkdir(parents=True, exist_ok=True)
 for i, x in enumerate(sl, 1): (sd / f's{i}.diff').write_text(''.join(x))
 reps = 3 if len(sl) == 1 else 1
 args = {'L': label, 'sl': [[i, r] for i in range(1, len(sl) + 1) for r in range(1, reps + 1)], 'size': s.count('\n')}
+if TRUST: args['hunks'] = [{k: h[k] for k in ('id', 'path', 'add', 'del', 'new_start', 'new_end')} for h in HUNKS]
 json.dump({'D': str(D), 'labels': [args]}, open(D / 'workflow_args.json', 'w'))
 print(label, 'files', len(files), 'diff lines', args['size'], 'slices', len(sl), 'slice reviewers', len(args['sl']), 'cut N', publish_cut(args['size']))
