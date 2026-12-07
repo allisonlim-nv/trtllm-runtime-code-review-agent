@@ -23,31 +23,60 @@ flowchart TD
     G --> H["publish_cut.py<br/>Top N = 8 + floor(lines / 250)<br/>Ranked PR comments"]
 ```
 
-## Trust pipeline
+## Trust pipeline (current harness)
 
-`workflows/run_live_trust.js` and `tools/trust_gate.py` replace the single judge and the publish cut. The reviewers are the same; everything after them changes.
+`workflows/run_live_trust.js` and `tools/trust_gate.py` replace the single judge and the publish cut. Teal boxes are Sonnet, purple boxes are Opus, gray boxes are plain code with no model.
 
 ```mermaid
 flowchart TD
-    P["Planning step (default, mode: plan)<br/>Opus orchestrator plans review units over the hunks<br/>code checks every hunk is covered; mode: slices uses fixed ~500-line slices instead"] --> A
-    A["Candidates from the review phase<br/>3 whole-diff specialists + planned unit reviewers"] --> B["Judge panel: 3 independent judges<br/>loose, strict, maintainer<br/>fold duplicates, vote confident / doubtful<br/>judges cannot reject"]
-    B --> C["Claim verifier, one per non-duplicate finding<br/>each claim: supported / refuted / unverifiable<br/>with a quoted line from the repo"]
-    C --> L
+    B0["build_live_pr.py --trust<br/>Code: snapshot, tree, hunks"]
 
-    subgraph L ["Exchange: one loop per finding, up to 3 rounds"]
-        direction TB
-        K["Critic (Opus), sees the judges' doubts as context<br/>AGREE / DISAGREE_EVIDENCE / DISAGREE_CONCERN<br/>must quote code"]
-        V["Advocate (Opus)<br/>MAINTAIN / WITHDRAW<br/>must quote code"]
-        K -- "disagrees" --> V
-        V -- "MAINTAIN: next round" --> K
+    subgraph R ["Review phase, in parallel"]
+        direction LR
+        S["Specialists x3<br/>Sonnet, whole diff"]
+        O["Orchestrator<br/>Opus, plans review units"]
+        U["Unit reviewers<br/>Sonnet, one per unit"]
+        O --> U
     end
 
-    K -- "AGREE: loop ends" --> W
-    V -- "WITHDRAW: loop ends" --> W
-    W["Question rewrite<br/>every reviewed finding also gets a question form"] --> G["trust_gate.py, offline<br/>re-checks every quote against the repo tree"]
-    G --> D["Dropped<br/>folded duplicate (2+ judges agree), verified refuted claim,<br/>verified WITHDRAW, or unanswered verified critic quote"]
-    G --> Q["Published as a question<br/>contested, unverifiable, cross-file without edge,<br/>or too few confident judges"]
-    G --> S["Published as an assertion<br/>critic agrees, enough votes, no flags"]
+    subgraph J ["Judge panel: independent, cannot reject"]
+        direction LR
+        J1["Loose judge<br/>Opus, recall-leaning"]
+        J2["Strict judge<br/>Opus, needs a scenario"]
+        J3["Maintainer judge<br/>Opus, owner's view"]
+    end
+
+    F["Fold duplicates<br/>Code: 2+ judges, same target"]
+    CV["Claim verifier<br/>Opus, marks load-bearing claims"]
+
+    subgraph X ["Exchange: up to 3 rounds per finding"]
+        direction LR
+        K["Critic<br/>Opus, must quote code"]
+        V["Advocate<br/>Opus, quotes code, says why"]
+        K -- "objects" --> V
+        V -- "maintains" --> K
+    end
+
+    W["Question rewrite<br/>Sonnet, one per finding"]
+    G["trust_gate.py<br/>Code only: re-checks every quote"]
+    D["Dropped<br/>Folded or proven false"]
+    Q["Question<br/>Contested or intent-based"]
+    A["Assertion<br/>Critic agrees, no flags"]
+
+    B0 --> R --> J --> F --> CV --> X --> W --> G
+    G --> D
+    G --> Q
+    G --> A
+
+    classDef sonnet fill:#E1F5EE,stroke:#0F6E56,color:#085041
+    classDef opus fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+    classDef code fill:#F1EFE8,stroke:#5F5E5A,color:#444441
+    class S,U,W sonnet
+    class O,J1,J2,J3,CV,K,V opus
+    class B0,F,G,D,Q,A code
 ```
 
-Nothing in the loop edits code. The agents only exchange quotes, and the gate makes the final call from the verified ones. No judge can remove a finding: only a duplicate fold or verified evidence does.
+- **Planning:** plan mode is the default review split. Code adds a unit for any hunk the plan misses. `mode: slices` uses fixed ~500-line slices instead.
+- **Judges:** they fold duplicates (only when two or more name the same target) and vote confident or doubtful. Their doubts go to the critic as context.
+- **Exchange:** the critic and advocate must back every objection or defense with a code quote. Nothing in the loop edits code.
+- **Gate:** it drops a finding only for a folded duplicate, a verified refuted load-bearing claim, a verified false-premise withdrawal, or a verified critic quote that went unanswered. Intent-based concessions, incidental claim errors, contested or unverifiable findings, and findings with too few confident judges are published as questions. Only a finding the critic agrees with, with enough confident judges and no flags, is asserted.
