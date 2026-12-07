@@ -23,4 +23,30 @@ flowchart TD
     G --> H["publish_cut.py<br/>Top N = 8 + floor(lines / 250)<br/>Ranked PR comments"]
 ```
 
-The trust pipeline (`workflows/run_live_trust.js`, `tools/trust_gate.py`) replaces the single judge and the cut with a three-judge panel, claim verification, a critic/advocate exchange and an offline gate that checks every quoted line against the repo tree.
+## Trust pipeline
+
+`workflows/run_live_trust.js` and `tools/trust_gate.py` replace the single judge and the publish cut. The reviewers are the same; everything after them changes.
+
+```mermaid
+flowchart TD
+    A["Candidates from the review phase<br/>3 specialists + sliced reviewers"] --> B["Judge panel: 3 independent judges<br/>loose, strict, maintainer<br/>keep / reject / duplicate only, no priority or rank"]
+    B --> C["Claim verifier, one per kept finding<br/>each claim: supported / refuted / unverifiable<br/>with a quoted line from the repo"]
+    C --> L
+
+    subgraph L ["Exchange: one loop per finding, up to 3 rounds"]
+        direction TB
+        K["Critic (Opus)<br/>AGREE / DISAGREE_EVIDENCE / DISAGREE_CONCERN<br/>must quote code"]
+        V["Advocate (Opus)<br/>MAINTAIN / WITHDRAW<br/>must quote code"]
+        K -- "disagrees" --> V
+        V -- "MAINTAIN: next round" --> K
+    end
+
+    K -- "AGREE: loop ends" --> W
+    V -- "WITHDRAW: loop ends" --> W
+    W["Question rewrite<br/>every kept finding also gets a question form"] --> G["trust_gate.py, offline<br/>re-checks every quote against the repo tree"]
+    G --> D["Dropped<br/>no judge kept it, verified refuted claim,<br/>verified WITHDRAW, or unanswered verified critic quote"]
+    G --> Q["Published as a question<br/>contested, unverifiable, cross-file without edge, or too few votes"]
+    G --> S["Published as an assertion<br/>critic agrees, enough votes, no flags"]
+```
+
+Nothing in the loop edits code. The agents only exchange quotes, and the gate makes the final call from the verified ones.
