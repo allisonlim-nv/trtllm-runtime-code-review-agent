@@ -99,3 +99,19 @@ def test_paired_comparison_reports_interval_and_says_when_indistinguishable():
     assert r["published_per_control_pr_diff_b_minus_a"][0] == 1          # trade-off visible: more control comments
     same = C.compare(A, A, n=500)["recall_diff_b_minus_a"]
     assert same[0] == 0 and "not distinguishable" in C.fmt(C.compare(A, A, n=500))
+
+
+def test_style_nits_leave_the_recall_denominator():
+    its = {"prs": [{"label": "p1", "kind": "fix", "split": "tuning", "fix_items": [
+        {"item_id": "real", "tier": "trusted_comment", "reviewer_comment": {"body": "b"}},
+        {"item_id": "nit", "tier": "trusted_comment", "reviewer_comment": {"body": "rename"}},
+        {"item_id": "half", "tier": "trusted_comment", "reviewer_comment": {"body": "x"}}]}]}
+    cs = {"p1": [{"candidate_id": "c1", "kept": True, "published": True}]}
+    g = {"outputs": {"1a": {"grades": [_grade("p1", "real", "exact", ["c1"]), _grade("p1", "nit", "excluded"), _grade("p1", "half", "none")]},
+                     "1b": {"grades": [_grade("p1", "real", "exact", ["c1"]), _grade("p1", "nit", "excluded"), _grade("p1", "half", "excluded")]}}}
+    f = tmp = Path("/tmp/fix_eval_excl.json"); f.write_text(json.dumps(g))
+    r = S.score(its, cs, {}, comment_grades=S.load_grades(f))
+    assert r["excluded_items"] == [("p1", "nit")]                      # excluded: removed from recall, not counted as a miss
+    assert r["excluded_split_between_graders"] == [("p1", "half")]     # graders split: scored on the grader that did not exclude, flagged
+    assert r["graded_items"] == 2 and r["recall"]["exact/lenient/published"]["n"] == 2 and r["recall"]["exact/lenient/published"]["hit"] == 1
+    assert "excluded as style/nit (not in recall): 1" in S.fmt(r)

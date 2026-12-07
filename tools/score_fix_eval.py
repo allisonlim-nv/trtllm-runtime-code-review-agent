@@ -88,8 +88,19 @@ def score(items, cands, grades, seed=0, comment_grades=None, split="all"):
             else: ungraded.append(k)
             if it.get("fix_patch_file") and it.get("reviewer_comment") and pg and cg:
                 audit.append(k)
-    graded = primary
-    rep = {"split": split, "graded_items": len(graded), "ungraded_items": ungraded, "recall": {}, "stages": {}, "by_tier": {}}
+    # `excluded` = the grader judged a trusted comment to be a style/naming/docs nit with no concrete problem. Those items leave the recall
+    # denominator (a harness is not penalised for missing a nit). Excluded only if every grader that saw it said so; a split is reported.
+    graded, excluded, split_excl = {}, [], []
+    for k, gs in primary.items():
+        keep = {r: g for r, g in gs.items() if g["match_type"] != "excluded"}
+        if not keep: excluded.append(k)
+        else:
+            graded[k] = keep
+            if len(keep) < len(gs): split_excl.append(k)
+    audit = [k for k in audit if k in graded and all(g["match_type"] != "excluded" for g in comment_grades[k].values())]
+    rep = {"split": split, "excluded_items": excluded, "excluded_split_between_graders": split_excl, "graded_items": len(graded), "ungraded_items": ungraded,
+           "recall": {}, "stages": {}, "by_tier": {}}
+    
     two = [gs for gs in graded.values() if len(gs) >= 2]
     rep["grader_agreement"] = (sum(len({g["match_type"] for g in gs.values()}) == 1 for gs in two) / len(two)) if two else None
     rep["disagreements"] = [{"item": list(k), **{r: g["match_type"] for r, g in gs.items()}} for k, gs in graded.items() if len({g["match_type"] for g in gs.values()}) > 1]
@@ -128,6 +139,7 @@ def score(items, cands, grades, seed=0, comment_grades=None, split="all"):
 
 def fmt(r):
     L = []
+    L.append(f"excluded as style/nit (not in recall): {len(r['excluded_items'])}" + (f"; graders split on {r['excluded_split_between_graders']}" if r["excluded_split_between_graders"] else ""))
     L.append(f"graded items {r['graded_items']}, ungraded {len(r['ungraded_items'])}" + (f" {r['ungraded_items']}" if r["ungraded_items"] else ""))
     ag = r["grader_agreement"]; L.append("grader agreement on match_type: " + ("n/a (needs 2 graders)" if ag is None else f"{ag:.2f}"))
     L.append("recall (lenient = either grader, strict = both graders; CI = bootstrap over fix PRs)")

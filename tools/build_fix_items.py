@@ -16,9 +16,12 @@ Opt-in with --include-post-merge (noisier: file overlap plus title wording only,
                    within the window. Snapshot = the PR's head at merge. Patch = the follow-up's hunks in the overlapping files.
   in_pr_change     a human (non-author, non-bot) review comment on a commit, then a later PR commit whose hunks land within
                    --proximity lines of the comment's line. Snapshot = the commit the comment was made on. Patch = that commit's hunks.
-Controls: PRs merged at least --window-days ago, large enough to review, touching code, with none of the signals above and no later
-merged PR that cross-references them and overlaps their files. "No later fix" is evidence of quiet, not proof of no bug.
+Controls: PRs merged at least --window-days ago, large enough to review, touching code, with none of the signals above (no trusted comment, no
+reviewer-comment-then-edit). Noise on them is judged by reading the published comments. --strict-controls also drops PRs that a later
+overlapping PR references. "No later fix" is evidence of quiet, not proof of no bug.
 Not pulled: applied suggestion blocks and resolved-thread state (the REST API does not give them cleanly).
+A trusted comment on a commit that a force-push removed from the PR is kept (the commit is still fetchable), as a comment-only item
+marked snapshot_orphaned. Edit-after-review items from other reviewers need the PR's commit list, so they are skipped in that case.
 Comment-only and whitespace-only fixes are skipped (no behavior repaired). Reviewer bots are ignored.
 Everything skipped is recorded in items.json under "skipped" with a reason.
 """
@@ -93,8 +96,9 @@ def analyze_pr(c, repo, n, o):
     entries, skipped, signals = [], [], 0
 
     # post-merge signals: later merged PRs that cross-reference this one
-    seen = set(); weak = 0
-    for e in c.api(f"repos/{repo}/issues/{n}/timeline?per_page=100", paginate=True):
+    seen = set(); weak = 0; pm = 0
+    timeline = c.api(f"repos/{repo}/issues/{n}/timeline?per_page=100", paginate=True) if (o.get("post_merge") or o.get("strict_controls")) else []  # skipped when unused
+    for e in timeline:
         src = (e.get("source") or {}).get("issue") if e.get("event") == "cross-referenced" else None
         if not src or "pull_request" not in src or not str(src.get("repository_url", "")).endswith("/" + repo) or src["number"] in (n, *seen):
             continue
@@ -105,7 +109,7 @@ def analyze_pr(c, repo, n, o):
         ov = [(x["filename"], x.get("patch") or "") for x in ff if x["filename"] in mine and x.get("patch")]
         if not ov:
             continue
-        signals += 1
+        pm += 1
         title, body = f.get("title") or "", f.get("body") or ""
         tier = "revert" if re.match(r"\s*revert\b", title, re.I) or "This reverts" in body else "post_merge_fix" if FIX_RX.search(title) else None
         if tier and not o.get("post_merge"):
@@ -146,9 +150,16 @@ def analyze_pr(c, repo, n, o):
     for x in comments:
         o_sha = x["original_commit_id"]; login = (x["user"].get("login") or "").lower()
         is_t = login in trusted and (x.get("body") or "").strip()
-        if o_sha not in commits:
-            skipped.append({"pr": n, "reason": f"comment {x['id']}: commit {o_sha[:7]} not in PR (force-push?)"}); continue
-        fx = find_fix(x)
+        orphan = o_sha not in commits
+        if orphan:
+            # The PR was force-pushed or rebased, so the commit the reviewer saw is no longer in the PR's commit list. GitHub keeps it,
+            # so for a trusted comment it still makes a valid snapshot (comment-only item: no PR commit to pair an edit with).
+            if not is_t:
+                skipped.append({"pr": n, "reason": f"comment {x['id']}: commit {o_sha[:7]} not in PR (force-push?), reviewer not trusted"}); continue
+            try: c.api(f"repos/{repo}/commits/{o_sha}")
+            except Exception:
+                skipped.append({"pr": n, "reason": f"trusted comment {x['id']}: commit {o_sha[:7]} not in PR and no longer fetchable"}); continue
+        fx = None if orphan else find_fix(x)
         if is_t:
             signals += 1
             d = as_diff([(x["path"], "\n".join(h[2] for h in fx[1]))]) if fx else None
@@ -157,7 +168,7 @@ def analyze_pr(c, repo, n, o):
             entries.append({"label": f"pr{n}@{o_sha[:7]}", "pr": n, "snapshot_sha": o_sha, "kind": "fix", "_key": f"pr{n}@{o_sha[:7]}",
                             "item": {"item_id": f"pr{n}-trusted-{x['id']}", "tier": "trusted_comment", "reviewer": x["user"]["login"],
                                      "reviewer_comment": {"id": x["id"], "path": x["path"], "line": x.get("original_line") or x["line"], "body": x["body"], "diff_hunk": x.get("diff_hunk")},
-                                     "fix_sha": fx[0] if fx else None, "_diff": d}})
+                                     "fix_sha": fx[0] if fx else None, "snapshot_orphaned": orphan, "_diff": d}})
         elif fx:
             g = got.setdefault((o_sha, fx[0], x["path"], tuple(h[0] for h in fx[1])), {"hunks": fx[1], "comments": []}); g["comments"].append(x["id"])
     for (o_sha, fsha, path, _), g in got.items():
@@ -174,8 +185,8 @@ def analyze_pr(c, repo, n, o):
     code = any(p.endswith(CODE_EXT) for p in mine)
     size = sum(f.get("additions", 0) + f.get("deletions", 0) for f in files)
     age = (dt.datetime.now(dt.timezone.utc) - merged).days
-    if signals or weak:
-        pass
+    if signals or entries or (o.get("strict_controls") and (pm or weak)):
+        pass  # a reviewer comment or edit flagged it (or, with --strict-controls, a later PR touched its files): not a quiet control
     elif age < o["window_days"]:
         skipped.append({"pr": n, "reason": f"control: merged {age}d ago < window {o['window_days']}d"})
     elif not code or size < o["min_control_diff_lines"]:
@@ -218,6 +229,7 @@ def main(argv=None, client=None):
     ap.add_argument("--max-patch-lines", type=int, default=300); ap.add_argument("--min-control-diff-lines", type=int, default=50)
     ap.add_argument("--trusted-reviewer", action="append", default=[], help="GitHub login whose review comments are assumed correct (repeatable)")
     ap.add_argument("--include-post-merge", action="store_true", help="also pull revert / post_merge_fix items (noisier)")
+    ap.add_argument("--strict-controls", action="store_true", help="also refuse controls that a later overlapping PR references (shrinks the pool)")
     ap.add_argument("--heldout-pct", type=int, default=25); ap.add_argument("--split-salt", default="fix-eval-v1")
     a = ap.parse_args(argv); c = client or Gh()
     if a.prs: nums = a.prs
@@ -226,7 +238,7 @@ def main(argv=None, client=None):
         r = subprocess.run(["gh", "pr", "list", "--repo", a.repo, "--state", "merged", "--search", f"merged:{a.merged_between[0]}..{a.merged_between[1]}", "--limit", str(a.limit), "--json", "number"], capture_output=True, text=True, check=True)
         nums = [x["number"] for x in json.loads(r.stdout)]
     o = {"window_days": a.window_days, "proximity": a.proximity, "max_patch_lines": a.max_patch_lines, "min_control_diff_lines": a.min_control_diff_lines,
-         "trusted": a.trusted_reviewer, "post_merge": a.include_post_merge, "heldout_pct": a.heldout_pct, "split_salt": a.split_salt}
+         "trusted": a.trusted_reviewer, "post_merge": a.include_post_merge, "strict_controls": a.strict_controls, "heldout_pct": a.heldout_pct, "split_salt": a.split_salt}
     res = []
     for n in nums:
         try: res.append(analyze_pr(c, a.repo, n, o))

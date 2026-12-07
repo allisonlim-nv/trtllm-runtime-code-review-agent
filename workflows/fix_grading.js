@@ -5,7 +5,7 @@ const GRADE = {
   type: 'object',
   properties: {
     label: { type: 'string' }, item_id: { type: 'string' },
-    match_type: { type: 'string', enum: ['exact', 'partial', 'none'] },
+    match_type: { type: 'string', enum: ['exact', 'partial', 'none', 'excluded'] },
     candidate_ids: { type: 'array', items: { type: 'string' } },
     evidence: { type: 'string' }, reason: { type: 'string' },
   },
