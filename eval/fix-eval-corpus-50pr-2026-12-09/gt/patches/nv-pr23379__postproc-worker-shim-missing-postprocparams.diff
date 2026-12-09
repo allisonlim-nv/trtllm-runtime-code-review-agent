@@ -1,0 +1,18 @@
+--- a/tensorrt_llm/executor/postproc_worker.py
++++ b/tensorrt_llm/executor/postproc_worker.py
+@@ -21,7 +21,7 @@
+ 
+ import warnings
+ 
+-from tensorrt_llm.executor.request import PostprocArgs
++from tensorrt_llm.executor.request import PostprocArgs, PostprocParams
+ from tensorrt_llm.executor.utils import PostprocWorkerConfig
+ from tensorrt_llm.llmapi.engine_client.postproc_worker import PostprocWorker, postproc_worker_main
+ 
+@@ -36,5 +36,6 @@
+     "PostprocWorker",
+     "PostprocWorkerConfig",
+     "PostprocArgs",
++    "PostprocParams",
+     "postproc_worker_main",
+ ]

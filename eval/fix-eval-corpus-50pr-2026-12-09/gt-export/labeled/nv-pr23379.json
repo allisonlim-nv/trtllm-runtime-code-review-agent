@@ -1,0 +1,358 @@
+{
+  "pr": 23379,
+  "n_eligible_comments": 18,
+  "n_issues": 18,
+  "n_implemented": 18,
+  "issues": [
+    {
+      "issue_id": "nv-pr23379::lazy-export-hooks-test-coverage",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/llmapi/__init__.py",
+      "claim": "The new lazy-export `__getattr__` hooks in `llmapi` and `_torch` convert AttributeError to ImportError, but `test_lazy_getattr_errors.py` covers neither package root. Add `llmapi.LLM` and `_torch.LLM` to `CASES`.",
+      "evidence_comment_ids": [
+        4820215535,
+        4820519227
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: addressed in 07be3ef1a6; added both `llmapi.LLM` and `_torch.LLM` cases to CASES in test_lazy_getattr_errors.py.",
+      "priority": "P2",
+      "snap_id": "nv-pr23379",
+      "pr": 23379
+    },
+    {
+      "issue_id": "nv-pr23379::legacy-blocklist-reverse-alias-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/llmapi/serialization.py",
+      "claim": "The reverse-alias loop that applies a legacy-keyed blocklist to current-path globals is untested. Extend `test_moved_classes_use_restricted_serialization` to load a current-path payload with `disallowed_imports={old_module: [name]}` and require ValueError.",
+      "evidence_comment_ids": [
+        4820215541,
+        4820519459
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: addressed in 07be3ef1a6; extended the test to assert ValueError for a current-path payload blocked via the old_module key.",
+      "priority": "P2",
+      "snap_id": "nv-pr23379",
+      "pr": 23379
+    },
+    {
+      "issue_id": "nv-pr23379::mistral-large4-import-order",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/integration/defs/accuracy/test_mistral_large4_disaggregated.py",
+      "claim": "The relocated `mpi_session` import is out of order. Ruff modifies the import block, so the pre-commit check fails. Move it before `tensorrt_llm.executor.utils`.",
+      "evidence_comment_ids": [
+        4820215544,
+        4820519607
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in 329396eff0; imports sorted and Pre-commit Check passes.",
+      "priority": "P2",
+      "snap_id": "nv-pr23379",
+      "pr": 23379
+    },
+    {
+      "issue_id": "nv-pr23379::dynamo-executor-result-compat",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/dynamo/test_imports.py",
+      "claim": "The PR deletes `tensorrt_llm/executor/result.py` and moves the Dynamo import checks to the new path. Dynamo still imports `GenerationResult` and `Logprob` from `tensorrt_llm.executor.result` at module level, so unmigrated Dynamo fails on load while this suite stays green. Keep a compatibility path or confirm migration and notify dynamo devs.",
+      "evidence_comment_ids": [
+        4820215546,
+        4820519765,
+        4825385940
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: addressed in 07be3ef1a6 with a forwarding shim at `executor/result.py`, and the legacy Dynamo test rows were restored. Follow-up e44335aa8f and 9c47f15550 added the remaining FutureWarning shims and identity/warning guards.",
+      "priority": "P1",
+      "snap_id": "nv-pr23379",
+      "pr": 23379
+    },
+    {
+      "issue_id": "nv-pr23379::zmq-wire-disagg-import-order",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/executor/test_zmq_wire_disagg.py",
+      "claim": "The import block containing `GenerationResultBase` is unsorted (Ruff I001), which fails the pre-commit check.",
+      "evidence_comment_ids": [
+        4820215552,
+        4820519905
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in 329396eff0; imports sorted and Pre-commit Check passes.",
+      "priority": "P2",
+      "snap_id": "nv-pr23379",
+      "pr": 23379
+    },
+    {
+      "issue_id": "nv-pr23379::zmq-wire-duplicate-import",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/executor/test_zmq_wire.py",
+      "claim": "`GenerationResult` is imported twice (Ruff F811), and several changed import blocks are unsorted (I001), which fails pre-commit.",
+      "evidence_comment_ids": [
+        4820215555,
+        4820520063
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in 329396eff0; duplicate import removed and imports sorted.",
+      "priority": "P2",
+      "snap_id": "nv-pr23379",
+      "pr": 23379
+    },
+    {
+      "issue_id": "nv-pr23379::schema-test-runtime-validation",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/llmapi/test_trtllm_serve_config_schemas.py",
+      "claim": "The schema test only compares the shared `DISAGG_NODE_ID_BITS` constant. A wrong alias used by `extract_disagg_cfg` would pass. Extend it to check that `extract_disagg_cfg` accepts the schema maximum and rejects the next value.",
+      "evidence_comment_ids": [
+        4820215558,
+        4820520240
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: addressed in 07be3ef1a6; `test_disagg_node_id_matches_runtime` now asserts `extract_disagg_cfg` accepts None, 0 and max, and rejects -1 and max+1 with ValueError.",
+      "priority": "P2",
+      "snap_id": "nv-pr23379",
+      "pr": 23379
+    },
+    {
+      "issue_id": "nv-pr23379::default-node-id-assertion",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/llmapi/test_trtllm_serve_config_schemas.py",
+      "claim": "When `value` is None, the test does not check the returned `node_id`. A regression returning None would pass. Assert it is an integer in the valid range.",
+      "evidence_comment_ids": [
+        4820569907,
+        4820612154
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: addressed in 65af856fcd; asserts `extract_disagg_cfg(node_id=None).node_id` is a non-bool int in [0, maximum].",
+      "priority": "P2",
+      "snap_id": "nv-pr23379",
+      "pr": 23379
+    },
+    {
+      "issue_id": "nv-pr23379::serialization-legacy-pattern-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/llmapi/test_serialization.py",
+      "claim": "The positive `approved_module_patterns` test only matches `new_module`. Removing raw-module matching would go unnoticed, so add an assertion with an anchored `old_module` pattern.",
+      "evidence_comment_ids": [
+        4820846586,
+        4820960991
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: addressed in 2a91e8d1df; added an anchored old_module positive pattern assertion.",
+      "priority": "P2",
+      "snap_id": "nv-pr23379",
+      "pr": 23379
+    },
+    {
+      "issue_id": "nv-pr23379::serialization-unmatched-pattern-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/llmapi/test_serialization.py",
+      "claim": "The tests only use matching patterns, so a matcher that accepts every module whenever a pattern is present would pass. Add a case with a pattern matching neither module and assert ValueError.",
+      "evidence_comment_ids": [
+        4820846592,
+        4820961167
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: addressed in 2a91e8d1df; added an unmatched module pattern assertion that `serialization.loads` raises ValueError.",
+      "priority": "P2",
+      "snap_id": "nv-pr23379",
+      "pr": 23379
+    },
+    {
+      "issue_id": "nv-pr23379::postproc-worker-shim-missing-postprocparams",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/executor/postproc_worker.py",
+      "claim": "The compatibility shim must re-export `PostprocParams` from `tensorrt_llm.executor.request` and list it in `__all__`. Without it, external callers importing it from the old path get ImportError.",
+      "evidence_comment_ids": [
+        4820717860,
+        4820796872
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: addressed in e44335aa8f; re-exported PostprocParams, added it to `__all__`, and added it to `_PURE_SHIM_SPECS` in test_layering.py.",
+      "priority": "P1",
+      "snap_id": "nv-pr23379",
+      "pr": 23379
+    },
+    {
+      "issue_id": "nv-pr23379::llmapi-lazy-submodules",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/llmapi/__init__.py",
+      "claim": "`llmapi.__getattr__` needs a `_LAZY_SUBMODULES` fallback (llm, llm_utils, mm_encoder) and `__dir__` entries. Otherwise `llmapi.llm` raises AttributeError in a fresh process.",
+      "evidence_comment_ids": [
+        4820717862,
+        4820797157
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: addressed in e44335aa8f; added `_LAZY_SUBMODULES`, chained ImportError handling and `__dir__()`, plus fresh-interpreter and lazy-error regression tests.",
+      "priority": "P1",
+      "snap_id": "nv-pr23379",
+      "pr": 23379
+    },
+    {
+      "issue_id": "nv-pr23379::torch-lazy-llm-submodule",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/__init__.py",
+      "claim": "Making `LLM` lazy dropped the eager binding of the `tensorrt_llm._torch.llm` submodule. `__getattr__` and `__dir__` must handle `name == \"llm\"`, or attribute access fails until the module is imported directly.",
+      "evidence_comment_ids": [
+        4820717866,
+        4820797374
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: addressed in e44335aa8f; `_torch/__init__.py` handles `llm` in `__getattr__` and `__dir__`, with fresh-interpreter regression tests.",
+      "priority": "P1",
+      "snap_id": "nv-pr23379",
+      "pr": 23379
+    },
+    {
+      "issue_id": "nv-pr23379::llm-utils-yapf-enable",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/llmapi/llm_utils.py",
+      "claim": "There is a duplicate `# yapf: enable` and the `# yapf: disable` at line 30 is never closed after the `from .llm_args import (...)` block, leaving yapf disabled for the rest of the file.",
+      "evidence_comment_ids": [
+        4820717869,
+        4820797597
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: addressed in e44335aa8f; removed the duplicate and restored `# yapf: enable` after the import block.",
+      "priority": "P2",
+      "snap_id": "nv-pr23379",
+      "pr": 23379
+    },
+    {
+      "issue_id": "nv-pr23379::engine-client-postproc-worker-all",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/llmapi/engine_client/postproc_worker.py",
+      "claim": "`__all__` is missing `postproc_worker_main`. Also, PostprocArgs/PostprocParams must either be exported or callers (llm.py, postprocess_handlers.py, asynchronous.py) must import them from `executor.request`.",
+      "evidence_comment_ids": [
+        4820717871,
+        4820797758
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: addressed in e44335aa8f; added `postproc_worker_main` to `__all__` and switched the three callers to import PostprocArgs/PostprocParams from `tensorrt_llm.executor.request`.",
+      "priority": "P2",
+      "snap_id": "nv-pr23379",
+      "pr": 23379
+    },
+    {
+      "issue_id": "nv-pr23379::serialization-module-patterns-resolved-module",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/llmapi/serialization.py",
+      "claim": "`approved_module_patterns` is matched only against the raw `module`. A pattern targeting a relocated module rejects legacy payloads even though `_LEGACY_MODULES` maps them there. Match against `resolved_module` too, or document it.",
+      "evidence_comment_ids": [
+        4820717877,
+        4820797957
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: addressed in e44335aa8f; patterns now match both `module` and `resolved_module`, with regression tests in test_serialization.py.",
+      "priority": "P1",
+      "snap_id": "nv-pr23379",
+      "pr": 23379
+    },
+    {
+      "issue_id": "nv-pr23379::openai-disagg-duplicate-import",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/serve/openai_disagg_server.py",
+      "claim": "`CppExecutorError` is imported twice (Ruff F811). Drop one of the duplicate imports.",
+      "evidence_comment_ids": [
+        4820717881,
+        4820798172
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: addressed in e44335aa8f; removed the duplicate `from tensorrt_llm.executor import CppExecutorError` import.",
+      "priority": "P2",
+      "snap_id": "nv-pr23379",
+      "pr": 23379
+    },
+    {
+      "issue_id": "nv-pr23379::codeowners-redundant-line",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": ".github/CODEOWNERS",
+      "claim": "The `/tensorrt_llm/llmapi/engine_client/` CODEOWNERS entry is redundant with `/tensorrt_llm/llmapi` on the line above.",
+      "evidence_comment_ids": [
+        4820717885,
+        4820798345
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: addressed in e44335aa8f; removed the redundant CODEOWNERS line.",
+      "priority": "P2",
+      "snap_id": "nv-pr23379",
+      "pr": 23379
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 5692,
+    "prompt_tokens": 47377,
+    "total_tokens": 53069,
+    "completion_tokens_details": {
+      "reasoning_tokens": 825,
+      "text_tokens": 4867
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 47373,
+      "cache_creation_tokens": 47373,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 47373,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 47373,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "pr": 23368,
+  "n_eligible_comments": 4,
+  "n_issues": 3,
+  "n_implemented": 3,
+  "issues": [
+    {
+      "issue_id": "nv-pr23368::seed-local-generator-fused-routing-logits",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/custom_ops/trtllm_gen_custom_ops.py",
+      "claim": "The `need_dummy_topk=False` `torch.randn` calls (including in `recreate_dummy_topk_if_needed`) use the global RNG. They should use a local `torch.Generator` seeded by token count, so fused-routing autotuning is deterministic per bucket and does not mutate global RNG state.",
+      "evidence_comment_ids": [
+        4821430433,
+        4821577442
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Wanli-Jiang replied 'Fixed in 52459d29'. Both `need_dummy_topk=False` paths now share `make_dummy_routing_logits` with a local token-count-seeded `torch.Generator`, and a unit test was added. Commit 52459d29 is in the commits list.",
+      "priority": "P1",
+      "snap_id": "nv-pr23368",
+      "pr": 23368
+    },
+    {
+      "issue_id": "nv-pr23368::add-type-annotations-routing-helper-and-tests",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/custom_ops/trtllm_gen_custom_ops.py",
+      "claim": "The rewritten `make_routing_method` signature and the new test functions and helpers in `test_autotuner.py` lack type annotations, which the coding guidelines require. lori-ren endorsed this review point with '+1'.",
+      "evidence_comment_ids": [
+        4821430017
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Wanli-Jiang replied in 52459d29 that the type annotations from the bot comments were added.",
+      "priority": "P2",
+      "snap_id": "nv-pr23368",
+      "pr": 23368
+    },
+    {
+      "issue_id": "nv-pr23368::add-pytest-param-ids-routing-cases",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tests/unittest/_torch/misc/test_autotuner.py",
+      "claim": "The parametrized routing cases in the dummy top-k bias test have no ids. Tests show as routing_case0..2 instead of deepseek_ungrouped, deepseek_grouped and minimax2. lori-ren endorsed adding ids with '+1'.",
+      "evidence_comment_ids": [
+        4821430228
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Wanli-Jiang replied in 52459d29 that the pytest param IDs from the bot comments were added.",
+      "priority": "P2",
+      "snap_id": "nv-pr23368",
+      "pr": 23368
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 1344,
+    "prompt_tokens": 3610,
+    "total_tokens": 4954,
+    "completion_tokens_details": {
+      "reasoning_tokens": 448,
+      "text_tokens": 896
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 3606,
+      "cache_creation_tokens": 3606,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 3606,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 3606,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

@@ -1,0 +1,178 @@
+{
+  "pr": 21973,
+  "n_eligible_comments": 8,
+  "n_issues": 8,
+  "n_implemented": 8,
+  "issues": [
+    {
+      "issue_id": "nv-pr21973::no-scope-release-silent-warning",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "cpp/tensorrt_llm/common/ncclUtils.cpp",
+      "claim": "releaseTensorLeaseScopeLeases returns silently when no scope is open. The first-request temporaries then keep their leases until destructor fallback quarantines them, which is the leak the handoff was meant to prevent. It should log a warning or return a bool.",
+      "evidence_comment_ids": [
+        4528692949,
+        4529647791
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply says it was done in 00342fc922: a one-time warning is logged when no scope is open, and a native test was added.",
+      "priority": "P1",
+      "snap_id": "nv-pr21973",
+      "pr": 21973
+    },
+    {
+      "issue_id": "nv-pr21973::release-scope-precondition-doc-and-nested-test",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/_torch/nccl_window_tensor_scope.py",
+      "claim": "The lease release is only correct if the innermost scope encloses the call and none of its leases predate the call, and nothing checks this. The install_eager_nccl_window_tensor_scopes docstring should say callers must run under nccl_window_tensor_scope, and a nested scoped-module first-request test is needed.",
+      "evidence_comment_ids": [
+        4528692956,
+        4529648450
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply says that 00342fc922 updated the docstring and added test_nested_eager_layers_release_after_first_window_request.",
+      "priority": "P2",
+      "snap_id": "nv-pr21973",
+      "pr": 21973
+    },
+    {
+      "issue_id": "nv-pr21973::no-scope-warning-misleading-abort",
+      "source": "human_runtime",
+      "author_login": "zongfeijing",
+      "path": "cpp/tensorrt_llm/common/ncclUtils.cpp",
+      "claim": "Without an enclosing scope, the first-request temporaries are freed at forward return. This happens before the no-scope warning is reached, so destructor fallback aborts under the default lifecycle assertion with a message that does not mention the missing scope. The warning text should not imply that buffers are only quarantined, and a Python-side scope count could guard this.",
+      "evidence_comment_ids": [
+        4779351981,
+        4780033296,
+        4780033754
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied that f709e392a9e1 updates both warning paths to mention the missing scope and the abort risk. A Python-side scope-tracking guard was deliberately not added.",
+      "priority": "P2",
+      "snap_id": "nv-pr21973",
+      "pr": 21973
+    },
+    {
+      "issue_id": "nv-pr21973::release-op-eager-only-vs-compiled-graph",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/custom_ops/torch_custom_ops.py",
+      "claim": "The release op is registered as an effectful op and tested for AOT retention, but it is not handled in the compilation scope lowering or multi-stream ordering. Either wire it in fully or make it eager-only and keep just the fake registration.",
+      "evidence_comment_ids": [
+        4835319045,
+        4838229385
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied that 1998c979cd52 keeps the op eager-only, removed the ordered-effect registration and the AOT test, and kept the fake registration.",
+      "priority": "P1",
+      "snap_id": "nv-pr21973",
+      "pr": 21973
+    },
+    {
+      "issue_id": "nv-pr21973::assert-lifecycle-warning-no-scope",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "cpp/tensorrt_llm/common/ncclUtils.cpp",
+      "claim": "The no-open-scope branch of releaseTensorLeaseScopeLeases should call assertLifecycleWarning(), like the other allocator lifecycle warnings, so a missing scope aborts deterministically. The unscoped native test should suppress assertions.",
+      "evidence_comment_ids": [
+        4835319058,
+        4838230049
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied that 1998c979cd52 calls assertLifecycleWarning() in the no-scope branch outside the one-time guard, suppresses assertions in the intentional no-scope test, and adds a death test.",
+      "priority": "P1",
+      "snap_id": "nv-pr21973",
+      "pr": 21973
+    },
+    {
+      "issue_id": "nv-pr21973::share-window-requested-cache",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/nccl_window_tensor_scope.py",
+      "claim": "Wrappers from install_eager_nccl_window_tensor_scopes should share one cached window_buffers_requested state instead of a per-layer closure variable, to avoid redundant has_requested_nccl_window_buffers() dispatches in layers 1..N.",
+      "evidence_comment_ids": [
+        4835319066,
+        4838230646
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied that 1998c979cd52 shares one installer-local cache across wrappers, and ebdbfcef7371 makes the transition monotonic.",
+      "priority": "P2",
+      "snap_id": "nv-pr21973",
+      "pr": 21973
+    },
+    {
+      "issue_id": "nv-pr21973::relaxed-memory-order-buffer-requested",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "cpp/tensorrt_llm/common/ncclUtils.cpp",
+      "claim": "The monotonic mBufferRequested flag publishes no dependent state, so its store and load should use std::memory_order_relaxed instead of the default seq_cst.",
+      "evidence_comment_ids": [
+        4835319077,
+        4838231281
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied that 1998c979cd52 uses memory_order_relaxed for both the store and load.",
+      "priority": "P2",
+      "snap_id": "nv-pr21973",
+      "pr": 21973
+    },
+    {
+      "issue_id": "nv-pr21973::device-only-helper-scope-inputs",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "cpp/tensorrt_llm/thop/allreduceOp.cpp",
+      "claim": "releaseNCCLWindowTensorScopeLeases and endTrackedNCCLWindowTensorScope call getTensorScopeInputs(inputs).second, which allocates and discards a vector of storage pointers just to read the device. A device-only helper should be added.",
+      "evidence_comment_ids": [
+        4835319085,
+        4838231918
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied that 1998c979cd52 adds getTensorScopeDevice(), used in both release and tracked end without building the vector.",
+      "priority": "P2",
+      "snap_id": "nv-pr21973",
+      "pr": 21973
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 2283,
+    "prompt_tokens": 13989,
+    "total_tokens": 16272,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "text_tokens": 2283
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 13985,
+      "cache_creation_tokens": 13985,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 13985,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 13985,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

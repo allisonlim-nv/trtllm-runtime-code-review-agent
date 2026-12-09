@@ -1,0 +1,123 @@
+{
+  "pr": 23203,
+  "n_eligible_comments": 5,
+  "n_issues": 5,
+  "n_implemented": 5,
+  "issues": [
+    {
+      "issue_id": "nv-pr23203::assert-original-exception-identity",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/modules/dwdp/test_dwdp_setup_lifecycle.py",
+      "claim": "The lifecycle test only checks the RuntimeError type, so it would pass if rollback replaced the original exception. It should capture exc_info and assert exc_info.value is injected.",
+      "evidence_comment_ids": [
+        4767607865,
+        4768048899
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Commit aa2f3bf (aa2f3bf3e9) captured exc_info and asserted identity. The author replied 'Fixed in aa2f3bf3e9', and the bot comment is marked 'Addressed in commit aa2f3bf'.",
+      "priority": "P2",
+      "snap_id": "nv-pr23203",
+      "pr": 23203
+    },
+    {
+      "issue_id": "nv-pr23203::clear-traceback-before-gc-check",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/modules/dwdp/test_dwdp_setup_lifecycle.py",
+      "claim": "The retained injected exception's __traceback__ keeps the failed PagePool.__init__ frame and instance alive, so the destructor-idempotence check can pass without __del__ running. The test should set injected.__traceback__ = None before del error and gc.collect().",
+      "evidence_comment_ids": [
+        4769560411,
+        4771071546
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Commit 0cd3b93 (0cd3b932a7) cleared injected.__traceback__ before del error and gc.collect(). The author confirmed 'fixed in 0cd3b932a7', and the bot comment is marked 'Addressed in commit 0cd3b93'.",
+      "priority": "P2",
+      "snap_id": "nv-pr23203",
+      "pr": 23203
+    },
+    {
+      "issue_id": "nv-pr23203::weightbuffer-release-baseexception-guard",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/modules/dwdp/weight_buffer.py",
+      "claim": "The rollback catch around buffer.release() in WeightBuffer.create() should be BaseException, matching _release_during_rollback. That way a secondary interrupt during release cannot mask the original setup error. A unit test where release() raises during rollback should cover it.",
+      "evidence_comment_ids": [
+        4779020287,
+        4779088054
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Commit c19ba24 (c19ba24a98) widened the catch to BaseException and added test assertions for RuntimeError and KeyboardInterrupt raised from release(). The author replied 'Fixed in c19ba24a98'.",
+      "priority": "P1",
+      "snap_id": "nv-pr23203",
+      "pr": 23203
+    },
+    {
+      "issue_id": "nv-pr23203::pagepool-unmap-pages-baseexception-guard",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/modules/dwdp/page_pool.py",
+      "claim": "self.unmap_pages(mappings) in PagePool.map_pages() should be guarded against BaseException, with the failure logged. That prevents an interrupt during partial-page unmapping from replacing the original mapping exception and skipping setup_dwdp()'s group vote.",
+      "evidence_comment_ids": [
+        4779020293,
+        4779088401
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Commit c19ba24 (c19ba24a98) wrapped unmap_pages in map_pages() with except BaseException plus a warning log. The author replied 'Fixed in c19ba24a98'.",
+      "priority": "P1",
+      "snap_id": "nv-pr23203",
+      "pr": 23203
+    },
+    {
+      "issue_id": "nv-pr23203::test-unmap-pages-interrupt-rollback",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/modules/dwdp/page_pool.py",
+      "claim": "No test covers the exception-preservation guard around unmap_pages, because the fake unmap always succeeds. A test should map one page, fail the next mapping with RuntimeError, make unmap_pages raise KeyboardInterrupt, and assert the original exception propagates by identity.",
+      "evidence_comment_ids": [
+        4779133084,
+        4779902888
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Commit d146679 (d146679a47) 'Cover PagePool.unmap_pages interruption during rollback'. The author replied 'Fixed in d146679a47', and the bot comment is marked 'Addressed in commit d146679'.",
+      "priority": "P2",
+      "snap_id": "nv-pr23203",
+      "pr": 23203
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 1599,
+    "prompt_tokens": 12276,
+    "total_tokens": 13875,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "text_tokens": 1599
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 12272,
+      "cache_creation_tokens": 12272,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 12272,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 12272,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

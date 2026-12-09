@@ -1,0 +1,102 @@
+--- a/tensorrt_llm/_torch/attention/backends/fmha/fallback.py
++++ b/tensorrt_llm/_torch/attention/backends/fmha/fallback.py
+@@ -75,24 +75,6 @@ def _legacy_forward_args(
+     return AttentionForwardArgs(**values)
+ 
+ 
+-# Mirrors of the C++ `fmhas()` priorities, which own the selection order. They agree phase by
+-# phase with the registry order, which serves both variants: fmha_v2 serves no MHA generation
+-# and XQA no context phase.
+-_MHA_LIBRARIES: tuple[type[NativeFmha], ...] = (
+-    TrtllmGenFmha,
+-    FmhaV2Fmha,
+-    XqaFmha,
+-    MmhaFmha,
+-    UnfusedFmha,
+-)
+-_MLA_LIBRARIES: tuple[type[NativeFmha], ...] = (
+-    TrtllmGenFmha,
+-    FlashMlaFmha,
+-    XqaFmha,
+-    FmhaV2Fmha,
+-)
+-
+-
+ class _FlatAttention(SimpleNamespace):
+     """The flat arguments of `FallbackFmha.attention` under the attention layer's attribute names."""
+ 
+--- a/tensorrt_llm/_torch/visual_gen/modeling_v2/models/minimax_h3/components/trtllm_attention_prims.py
++++ b/tensorrt_llm/_torch/visual_gen/modeling_v2/models/minimax_h3/components/trtllm_attention_prims.py
+@@ -9,7 +9,6 @@
+ 
+ import torch
+ 
+-from tensorrt_llm.logger import logger
+ from tensorrt_llm.visual_gen.args import QuantAttentionConfig
+ 
+ from ....catalog.attention.prims_dense_attention import prims_dense_attention, vc_token_permutation
+@@ -55,22 +54,15 @@ def __init__(self, recipe: QuantAttentionConfig | None, metadata_state: dict):
+         self.recipe = recipe
+         self.metadata_state = metadata_state
+         enabled = get_enabled_fmha_lib_classes()
+-        fallback_positions = [
+-            enabled.index(FMHA_LIBS[name])
+-            for name in FMHA_LIB_GROUPS["fallback"]
+-            if FMHA_LIBS[name] in enabled
+-        ]
+-        sparse = FMHA_LIBS["prims_ts_block_sparse"]
+         self._enabled = enabled
+         self._available: dict[str, bool] = {}
+-        self.fallback_enabled = bool(fallback_positions)
++        self.fallback_enabled = any(
++            FMHA_LIBS[name] in enabled for name in FMHA_LIB_GROUPS["fallback"]
++        )
+         self.dense_explicitly_enabled = FMHA_LIBS["prims_ts"] in enabled and any(
+             token.strip().removeprefix("+").strip() == "prims_ts"
+             for token in os.environ.get("TLLM_FMHA_LIBS", "").split(",")
+         )
+-        self.smooth_v_plan = sparse in enabled and (
+-            not self.fallback_enabled or enabled.index(sparse) < min(fallback_positions)
+-        )
+         if recipe is not None and recipe.vc_attention and not self._has_prims("prims_ts"):
+             raise RuntimeError(
+                 "VC attention requires an available dense PrimTS provider (TLLM_FMHA_LIBS=+prims_ts)."
+@@ -130,19 +122,15 @@ def __call__(
+                 raise ValueError("Per-tensor and VC PrimTS attention require dense attention.")
+             return self._dense_fp8(q, k, v)
+         if recipe.smooth_v:
+-            if (
+-                self.smooth_v_plan
+-                and not skip_threshold_active
+-                and self._has_prims("prims_ts_block_sparse")
+-            ):
++            if not skip_threshold_active and self._has_prims("prims_ts_block_sparse"):
+                 out = self._block_sparse(q, k, v, None)
+                 if out is not None:
+                     return out
+-            if self.fallback_enabled:
+-                logger.warning_once(
+-                    "The attention op quantizes V without the V smoothing this SageAttention recipe requests.",
+-                    key="fallback_fmha_sage_attn_smooth_v",
+-                )
++            raise RuntimeError(
++                "SageAttention V smoothing needs the PrimTS FMHA library "
++                "(TLLM_FMHA_LIBS=+prims_ts_block_sparse), which is not enabled or does not "
++                "support this request."
++            )
+         return None
+ 
+     def _block_sparse(self, q, k, v, routes):
+--- a/tensorrt_llm/visual_gen/args.py
++++ b/tensorrt_llm/visual_gen/args.py
+@@ -109,8 +109,8 @@ class QuantAttentionConfig(StrictBaseModel):
+         status="prototype",
+         description=(
+             "Subtract the per-channel V mean before quantizing V and add it back to the output. "
+-            "SageAttention only; applied where the attention runs on the PrimTS kernels, while "
+-            "the trtllm-gen kernels quantize V without it."
++            "SageAttention only; requires the PrimTS kernels, and attention calls they cannot "
++            "serve raise an error."
+         ),
+     )
+     vc_attention: bool = Field(

@@ -1,0 +1,173 @@
+{
+  "pr": 21111,
+  "n_eligible_comments": 6,
+  "n_issues": 6,
+  "n_qualifying": 3,
+  "issues": [
+    {
+      "issue_id": "nv-pr21111::count-tokens-test-vs-messages-usage",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/llmapi/apps/test_render_callers.py",
+      "claim": "The count_tokens test compares against a value derived from postproc_args rather than the real /v1/messages usage, so it can pass while billed input tokens differ; it should exercise the real usage post-processing and compare input_tokens.",
+      "evidence_comment_ids": [
+        4388930792
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Commit 1a661cb and author reply: the fixture now runs the real chat_response_post_processor and the test asserts count_tokens equals the Messages usage.input_tokens.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr21111",
+      "pr": 21111
+    },
+    {
+      "issue_id": "nv-pr21111::tokenize-branch-predicate-mismatch",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/serve/render/chat.py",
+      "claim": "The tokenize=True branch uses the old predicate, ignoring add_special_tokens and Jinja-template exclusion, so Responses/render endpoints diverge from the chat route. Both branches should use _prompt_is_native_ids.",
+      "evidence_comment_ids": [
+        4404458109
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Commit 31f2f6a924: both branches now use _prompt_is_native_ids with the request template and add_special_tokens; regressions added.",
+      "priority": "P1",
+      "qualifying": true,
+      "snap_id": "nv-pr21111",
+      "pr": 21111
+    },
+    {
+      "issue_id": "nv-pr21111::count-tokens-negative-clamp",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/serve/openai_server.py",
+      "claim": "len(rendered.token_ids) - excluded could go negative if the extension over-reports excluded tokens; clamp with max(0, ...).",
+      "evidence_comment_ids": [
+        4404458125
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Commit 31f2f6a924 added the nonnegative clamp and a route-level regression.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr21111",
+      "pr": 21111
+    },
+    {
+      "issue_id": "nv-pr21111::release-note-native-ids-scope",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "docs/source/release-notes.md",
+      "claim": "The release note overstates native-ID use; it should say only eligible text-only requests use renderer-native IDs.",
+      "evidence_comment_ids": [
+        4419733120
+      ],
+      "kind": "runtime_related",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Commit ca29e15; the author reply says the note now limits native IDs to eligible text-only requests.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr21111",
+      "pr": 21111
+    },
+    {
+      "issue_id": "nv-pr21111::jinja-template-test-weak-assertion",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/llmapi/apps/test_render_core.py",
+      "claim": "The Jinja-template test passes even if the renderer ignores the selected template; assert the SERVER: prefix on the rendered text.",
+      "evidence_comment_ids": [
+        4419733128
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Commit ca29e151fc: the test now checks the SERVER: prefix, and that exposed and fixed a real bug where the selected Jinja template was ignored.",
+      "priority": "P1",
+      "qualifying": true,
+      "snap_id": "nv-pr21111",
+      "pr": 21111
+    },
+    {
+      "issue_id": "nv-pr21111::jinja-fallback-drops-tool-preprocessing",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/inputs/utils.py",
+      "claim": "The Jinja fallback for Python-override tokenizers bypasses their tool preprocessing (e.g. tools_ts_str), breaking templates that depend on it for other overrides like Kimi-K2.5.",
+      "evidence_comment_ids": [
+        4420173700
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Commit 199b592513 limits the Jinja fallback to Kimi-K3's segment renderer so other overrides keep tool preprocessing; regression tests added.",
+      "priority": "P1",
+      "qualifying": true,
+      "snap_id": "nv-pr21111",
+      "pr": 21111
+    }
+  ],
+  "qualifying": [
+    {
+      "issue_id": "nv-pr21111::tokenize-branch-predicate-mismatch",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/serve/render/chat.py",
+      "claim": "The tokenize=True branch uses the old predicate, ignoring add_special_tokens and Jinja-template exclusion, so Responses/render endpoints diverge from the chat route. Both branches should use _prompt_is_native_ids.",
+      "evidence_comment_ids": [
+        4404458109
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Commit 31f2f6a924: both branches now use _prompt_is_native_ids with the request template and add_special_tokens; regressions added.",
+      "priority": "P1",
+      "qualifying": true,
+      "snap_id": "nv-pr21111",
+      "pr": 21111
+    },
+    {
+      "issue_id": "nv-pr21111::jinja-template-test-weak-assertion",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/llmapi/apps/test_render_core.py",
+      "claim": "The Jinja-template test passes even if the renderer ignores the selected template; assert the SERVER: prefix on the rendered text.",
+      "evidence_comment_ids": [
+        4419733128
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Commit ca29e151fc: the test now checks the SERVER: prefix, and that exposed and fixed a real bug where the selected Jinja template was ignored.",
+      "priority": "P1",
+      "qualifying": true,
+      "snap_id": "nv-pr21111",
+      "pr": 21111
+    },
+    {
+      "issue_id": "nv-pr21111::jinja-fallback-drops-tool-preprocessing",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/inputs/utils.py",
+      "claim": "The Jinja fallback for Python-override tokenizers bypasses their tool preprocessing (e.g. tools_ts_str), breaking templates that depend on it for other overrides like Kimi-K2.5.",
+      "evidence_comment_ids": [
+        4420173700
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Commit 199b592513 limits the Jinja fallback to Kimi-K3's segment renderer so other overrides keep tool preprocessing; regression tests added.",
+      "priority": "P1",
+      "qualifying": true,
+      "snap_id": "nv-pr21111",
+      "pr": 21111
+    }
+  ],
+  "parse_error": false
+}

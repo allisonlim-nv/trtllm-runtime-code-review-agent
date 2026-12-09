@@ -1,0 +1,136 @@
+--- a/tensorrt_llm/_torch/modules/mhc/mhc_lowm.py
++++ b/tensorrt_llm/_torch/modules/mhc/mhc_lowm.py
+@@ -355,7 +355,8 @@ def fold_spec(self, m: int, hidden: int) -> tuple[str, int, bool, int, bool] | N
+         """Validate layout/alignment invariants and return kernel fold parameters, or None."""
+         plane = self.combine_quant
+         idx = self.topk_idx
+-        if plane.ndim != 3 or plane.shape[0] < m:
++        dev = self.shared.device
++        if plane.ndim != 3 or plane.shape[0] < m or plane.device != dev:
+             return None
+         topk = int(plane.shape[1])
+         if not (0 < topk <= 32):
+@@ -364,6 +365,7 @@ def fold_spec(self, m: int, hidden: int) -> tuple[str, int, bool, int, bool] | N
+             idx.ndim != 2
+             or idx.shape[0] < m
+             or idx.shape[1] < topk
++            or idx.device != dev
+             or idx.dtype not in (torch.int32, torch.int64)
+             or idx.stride(-1) != 1
+         ):
+@@ -373,6 +375,7 @@ def fold_spec(self, m: int, hidden: int) -> tuple[str, int, bool, int, bool] | N
+             scores.ndim != 2
+             or scores.shape[0] < m
+             or scores.shape[1] != topk
++            or scores.device != dev
+             or scores.dtype != torch.float32
+             or scores.stride(0) != topk
+             or scores.stride(1) != 1
+@@ -389,6 +392,7 @@ def fold_spec(self, m: int, hidden: int) -> tuple[str, int, bool, int, bool] | N
+                 or plane.data_ptr() % 4
+                 or sf is None
+                 or sf.ndim != 3
++                or sf.device != dev
+                 or sf.dtype != torch.bfloat16
+                 or sf.shape[0] < m
+                 or sf.shape[1] < topk
+@@ -445,6 +449,8 @@ def finalize(self) -> torch.Tensor:
+                     term = torch.where(valid[:, k : k + 1], term, torch.zeros_like(term))
+                 if self.topk_score is not None:
+                     sc = self.topk_score[:m, k : k + 1].float()
++                    if valid is not None:
++                        sc = torch.where(valid[:, k : k + 1], sc, torch.zeros_like(sc))
+                     acc = torch.addcmul(acc, term, sc)
+                 else:
+                     acc = acc + term
+@@ -455,6 +461,8 @@ def finalize(self) -> torch.Tensor:
+                     term = torch.where(valid[:, k : k + 1], term, torch.zeros_like(term))
+                 if self.topk_score is not None:
+                     sc = self.topk_score[:m, k : k + 1].float()
++                    if valid is not None:
++                        sc = torch.where(valid[:, k : k + 1], sc, torch.zeros_like(sc))
+                     acc = torch.addcmul(acc, term, sc)
+                 else:
+                     acc = acc + term
+@@ -757,12 +765,16 @@ def mhc_post_update(
+ 
+ 
+ def _pcn_map_to_tuning_bucket(m: int) -> int:
++    if m <= _sm_count():
++        return 1
+     step = 64 if m <= 1024 else 512
+     return min(((m + step - 1) // step) * step, _SPLIT_MAX_TOKENS)
+ 
+ 
+ def _pcn_gen_tuning_buckets(max_m: int) -> tuple[int, ...]:
+     sm = _sm_count()
++    if max_m <= sm:
++        return (1,)
+     limit = _pcn_map_to_tuning_bucket(max_m)
+     buckets = [b for b in range(64, min(limit, 1024) + 1, 64) if b > sm]
+     if limit > 1024:
+@@ -1064,20 +1076,38 @@ def mhc_post_collapse_norm(
+                 extra.append(x_prev.topk_idx[:m])
+             x_prev = x_prev.shared
+     elif isinstance(x_prev, MoeSharedAdd):
+-        extra.append(x_prev.routed.reshape(m, hidden).contiguous())
++        routed = x_prev.routed
++        if (
++            routed.dtype != torch.bfloat16
++            or routed.device != residual_prev.device
++            or routed.numel() != m * hidden
++        ):
++            raise ValueError(
++                f"MoeSharedAdd.routed must be BF16 with {m * hidden} elements on {residual_prev.device}, "
++                f"got dtype={routed.dtype}, shape={tuple(routed.shape)}, device={routed.device}"
++            )
++        routed = routed.reshape(m, hidden).contiguous()
++        if routed.data_ptr() % 16:
++            routed = routed.clone()
++        extra.append(routed)
+         fold_mode = "shared_add"
+         x_prev = x_prev.shared
+-    elif rows is not None and x_prev.shared is None:
+-        x_prev, rows = x_prev.finalize(), None
+     elif rows is not None:
+-        assert rows.dtype == torch.bfloat16 and rows.shape[0] == m and rows.shape[2] == hidden
+-        assert rows.stride(2) == 1 and rows.stride(1) == hidden
+-        assert rows.stride(0) == rows.shape[1] * hidden
+-        extra.append(rows)
+-        x_prev = x_prev.shared
++        shared = getattr(x_prev, "shared", None)
++        if shared is None:
++            x_prev, rows = getattr(x_prev, "finalize")(), None
++        else:
++            assert rows.dtype == torch.bfloat16 and rows.shape[0] == m and rows.shape[2] == hidden
++            assert rows.stride(2) == 1 and rows.stride(1) == hidden
++            assert rows.stride(0) == rows.shape[1] * hidden
++            extra.append(rows)
++            x_prev = shared
+ 
+     if post_update:
++        assert isinstance(x_prev, torch.Tensor)
+         x = x_prev.reshape(m, hidden).contiguous()
++        if x.data_ptr() % 16:
++            x = x.clone()
+         post = post_mix_prev.reshape(m, mult).to(torch.float32).contiguous()
+         comb = comb_mix_prev.reshape(m, mult * mult).to(torch.float32).contiguous()
+     else:
+@@ -1110,13 +1140,15 @@ def mhc_post_collapse_norm(
+         os.getenv("FORCE_DETERMINISTIC", "0") == "1"
+         or os.getenv("FORCE_MHC_KERNEL_DETERMINISTIC", "0") == "1"
+     )
+-    if m <= _sm_count() or force_deterministic:
++    tuner = AutoTuner.get()
++    # Keep small-M inference off the autotuner fast-path, but let every rank enter choose_one()
++    # while tuning so PARALLEL rank-agreement collectives never stall under attention DP.
++    if (m <= _sm_count() and not tuner.is_tuning_mode) or force_deterministic:
+         return runner(
+             inputs,
+             tactic=_vectors(m, hidden),
+             nvfp4_scale=nvfp4_scale,
+         )
+-    tuner = AutoTuner.get()
+     best_runner, best_tactic = tuner.choose_one(
+         "trtllm::mhc_post_collapse_norm",
+         [runner],

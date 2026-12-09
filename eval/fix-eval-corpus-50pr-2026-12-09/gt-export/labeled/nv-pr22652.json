@@ -1,0 +1,140 @@
+{
+  "pr": 22652,
+  "n_eligible_comments": 6,
+  "n_issues": 6,
+  "n_implemented": 4,
+  "issues": [
+    {
+      "issue_id": "nv-pr22652::fp4-cute-dsl-eligibility-guards-untested",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/kernels/parallel/test_fp4_quantize_flashinfer.py",
+      "claim": "The CuTe DSL get_valid_tactics test varies only UE8M0 and layout. Removing any other eligibility guard (vector size, CPU input, availability flags, is_sm_100f) would leave the tests passing, so the runner could offer an unsupported tactic. Extend coverage to those guards.",
+      "evidence_comment_ids": [
+        4684267289,
+        4685437374
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "no",
+      "implementation_evidence": "The author declined and kept the test on UE8M0 and layout only. The CuTe DSL tactic was later dropped from the PR in 8d4ba907b5.",
+      "priority": "P2",
+      "snap_id": "nv-pr22652",
+      "pr": 22652
+    },
+    {
+      "issue_id": "nv-pr22652::fp8-cache-miss-backend-not-asserted",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/kernels/parallel/test_fp8_per_token_quant_autotuner.py",
+      "claim": "The cache-miss test checks numerical parity only, so a wrong WARP_PDL fallback could pass. The test should assert that the vectorized kernel handles the cache miss.",
+      "evidence_comment_ids": [
+        4684267297,
+        4686904936
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in 3e183ebe0c. The test now profiles the call and asserts the vectorized kernel ran and the warp kernel did not. CodeRabbit also marked it addressed in 3e183eb.",
+      "priority": "P2",
+      "snap_id": "nv-pr22652",
+      "pr": 22652
+    },
+    {
+      "issue_id": "nv-pr22652::fp8-zero-tiny-rows-diluted-checks",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/kernels/parallel/test_fp8_per_token_quant_autotuner.py",
+      "claim": "Global parity metrics dilute errors in the zero row and tiny row. Add separate assertions for these rows against expected_q.",
+      "evidence_comment_ids": [
+        4684267308
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "CodeRabbit marked it 'Addressed in commit 3e183eb'. That commit is titled 'Check the cache-miss kernel and the zero and tiny rows in FP8 quant t\u2026'.",
+      "priority": "P2",
+      "snap_id": "nv-pr22652",
+      "pr": 22652
+    },
+    {
+      "issue_id": "nv-pr22652::warp-kernel-test-lane-coverage-and-exact-check",
+      "source": "human_runtime",
+      "author_login": "zongfeijing",
+      "path": "tests/unittest/_torch/kernels/parallel/test_fp8_per_token_quant_autotuner.py",
+      "claim": "Every warp-kernel test case uses K=3072 or 512, so vector counts are multiples of 32. Uneven loop counts and idle lanes (vectors<32) are never tested. Parametrize K (e.g. 3072/520/136) and use exact bitwise comparison against the vectorized kernel instead of tolerances.",
+      "evidence_comment_ids": [
+        4768223819,
+        4789286560
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: done in 66b14d17cc. The test now runs K=3072/520/136 for fp16/bf16/fp32. The bitwise check was already added in 5afa3d5acd.",
+      "priority": "P1",
+      "snap_id": "nv-pr22652",
+      "pr": 22652
+    },
+    {
+      "issue_id": "nv-pr22652::warp-fp8-launcher-output-alignment-fallback",
+      "source": "human_runtime",
+      "author_login": "zongfeijing",
+      "path": "cpp/tensorrt_llm/kernels/fp8PerTokenQuant/fp8_per_token_quant.cu",
+      "claim": "The warp kernel fallback checks only input alignment, but the kernel also writes vectors to the output. An offset output view passed to the exported invokeWarpPerTokenFP8Quant could hit a misaligned-address fault. Add an output alignment check and document it.",
+      "evidence_comment_ids": [
+        4768223832,
+        4789289656
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: done in 6cd99f0acf. The launcher falls back to the vectorized kernel when output is unaligned, and the doc comment was updated. Commit 'Fall back from the warp FP8 quant kernel on unaligned output'.",
+      "priority": "P1",
+      "snap_id": "nv-pr22652",
+      "pr": 22652
+    },
+    {
+      "issue_id": "nv-pr22652::launch-bounds-minblocks-warning",
+      "source": "human_runtime",
+      "author_login": "zongfeijing",
+      "path": "cpp/tensorrt_llm/kernels/fp8PerTokenQuant/warp_fp8_per_token_quant_kernel.cuh",
+      "claim": "The minimum of 8 blocks x 256 threads cannot be satisfied on 1536-thread targets (sm_86/89/120). ptxas warns that .minnctapersm will be ignored, which adds build-log noise.",
+      "evidence_comment_ids": [
+        4768223844,
+        4789092077
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "no",
+      "implementation_evidence": "Author kept the launch bounds, citing no change in registers or occupancy on B200 and the same pattern in other kernels on main.",
+      "priority": "P2",
+      "snap_id": "nv-pr22652",
+      "pr": 22652
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 1872,
+    "prompt_tokens": 19121,
+    "total_tokens": 20993,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "text_tokens": 1872
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 19117,
+      "cache_creation_tokens": 19117,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 19117,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 19117,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

@@ -1,0 +1,202 @@
+{
+  "pr": 17206,
+  "n_eligible_comments": 15,
+  "n_issues": 9,
+  "n_implemented": 6,
+  "issues": [
+    {
+      "issue_id": "nv-pr17206::empty-role-state-unreachable-monitor-dies",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/serve/disagg_coordinator.py",
+      "claim": "The empty-server readiness check can never fire: Router._monitor_servers() raises RuntimeError/assert when a role has no live servers and re-raises in the except, killing the monitor task and leaving stale entries, so is_ready() stays True. Last-worker death goes undetected and a dead monitor fails open. The empty state must be allowed to exist, and a dead monitor should make the coordinator not-ready.",
+      "evidence_comment_ids": [
+        3768884199,
+        3861138850
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply says fixed: _filter_servers_by_role returns [] instead of raising, poll errors are logged and retried, monitoring_is_stale() added and consulted by readiness. Landed in the review-address commits (93a5d89 'make the dead-worker state reachable' and the router changes in the branch).",
+      "priority": "P0",
+      "snap_id": "nv-pr17206",
+      "pr": 17206
+    },
+    {
+      "issue_id": "nv-pr17206::oversized-predicate-comment",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/serve/disagg_coordinator.py",
+      "claim": "A 24-line comment on a one-line predicate is mostly PR-description narrative; trim to two lines on what an empty list means and that it is deliberately not sticky.",
+      "evidence_comment_ids": [
+        3768884205,
+        3861143268
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply says trimmed from 24 lines to two with narrative moved into the commit message; addressed in the review-fix commit 93a5d89.",
+      "priority": "P2",
+      "snap_id": "nv-pr17206",
+      "pr": 17206
+    },
+    {
+      "issue_id": "nv-pr17206::tests-only-exercise-stub-not-real-router",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tests/unittest/others/test_disagg_readiness_after_startup.py",
+      "claim": "Tests use object.__new__ with a stub router, so they only confirm the predicate and cannot detect that the real Router never reaches the empty state. Add a test driving a real Router through _monitor_servers() with a metadata stub returning zero healthy servers and assert not-ready.",
+      "evidence_comment_ids": [
+        3768884216,
+        3861142250
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author added TestMonitorDrivesReadiness with a real RoundRobinRouter driven through _monitor_servers(); reported 2 tests fail when router guards are reverted. Test commits include c3a69156 and 93a5d89.",
+      "priority": "P1",
+      "snap_id": "nv-pr17206",
+      "pr": 17206
+    },
+    {
+      "issue_id": "nv-pr17206::initial-monitor-failures-fail-open",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/serve/router.py",
+      "claim": "If every initial metadata poll fails, _last_successful_poll stays None and monitoring is never considered stale, so the coordinator keeps reporting ready from the initial static server list. Track monitor start time and apply the staleness bound before the first successful poll, with a regression test.",
+      "evidence_comment_ids": [
+        3861187065,
+        3861770992,
+        3869161656
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author confirmed fixed in 12718a8 (monitor start time recorded, monitoring_is_stale uses it before first poll) plus test_monitoring_that_never_succeeds_ages_into_staleness; CodeRabbit marked 'Addressed in commit 12718a8'. Commit 7788a16 'fail closed when metadata monitoring never succeeds' is in the commits list.",
+      "priority": "P1",
+      "snap_id": "nv-pr17206",
+      "pr": 17206
+    },
+    {
+      "issue_id": "nv-pr17206::empty-metadata-valueerror-contract",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/serve/router.py",
+      "claim": "fetch_live_servers() raises ValueError when a successful metadata read has zero trtllm/ keys, so empty lists are not published immediately when all workers deregister; it should return an empty mapping.",
+      "evidence_comment_ids": [
+        3861187069,
+        3869161806,
+        3869163996
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "no",
+      "implementation_evidence": "Author declined and deferred to a follow-up: readiness already fails closed via staleness, and changing the contract would require rewriting test_fetch_live_servers_context. CodeRabbit agreed to leave it as a deferred follow-up.",
+      "priority": "P2",
+      "snap_id": "nv-pr17206",
+      "pr": 17206
+    },
+    {
+      "issue_id": "nv-pr17206::broad-except-in-monitor",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/serve/router.py",
+      "claim": "The monitor's broad `except Exception` retries indefinitely and hides programming errors; catch only narrow polling exceptions.",
+      "evidence_comment_ids": [
+        3861187074,
+        3869161951,
+        3869163824
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "no",
+      "implementation_evidence": "Author pushed back (handler pre-existing, pluggable backends, both designs fail closed via staleness); CodeRabbit withdrew the request. Only an optional exc_info addition was offered, not landed.",
+      "priority": "P2",
+      "snap_id": "nv-pr17206",
+      "pr": 17206
+    },
+    {
+      "issue_id": "nv-pr17206::missing-type-annotations",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/others/test_disagg_readiness_after_startup.py",
+      "claim": "New and modified functions (router._filter_servers_by_role and the test helpers, test methods, nested coroutines, stubs) lack type annotations as required by coding guidelines.",
+      "evidence_comment_ids": [
+        3861187065,
+        3869247999,
+        3869844311,
+        3869862707
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "unclear",
+      "implementation_evidence": "Partly applied: _filter_servers_by_role annotated in fe1315c, helpers/stubs annotated in c2f61a4; test_* methods and nested closures deliberately left unannotated, and CodeRabbit said the finding stays open.",
+      "priority": "P2",
+      "snap_id": "nv-pr17206",
+      "pr": 17206
+    },
+    {
+      "issue_id": "nv-pr17206::sentinel-default-arg-object",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/others/test_disagg_readiness_after_startup.py",
+      "claim": "The `object()` call in the _coordinator default argument (B008) should be replaced with a module-level sentinel.",
+      "evidence_comment_ids": [
+        3869248007,
+        3869844066,
+        3869847374
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author applied in c2f61a4 with module-level _DEFAULT_METADATA_SERVER; CodeRabbit acknowledged.",
+      "priority": "P2",
+      "snap_id": "nv-pr17206",
+      "pr": 17206
+    },
+    {
+      "issue_id": "nv-pr17206::fixed-sleeps-in-monitor-tests",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/others/test_disagg_readiness_after_startup.py",
+      "claim": "Tests use fixed asyncio.sleep to wait for monitor progress, which is flaky and doesn't prove the stubbed failing fetch ran; synchronize with asyncio.Event and bounded wait.",
+      "evidence_comment_ids": [
+        3869248017,
+        3869843796,
+        3869847338
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in c2f61a4 ('synchronize on monitor progress instead of sleeping') using asyncio.Event/wait_for and _on_servers_updated hook; CodeRabbit confirmed event boundaries are correct.",
+      "priority": "P2",
+      "snap_id": "nv-pr17206",
+      "pr": 17206
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 2692,
+    "prompt_tokens": 48021,
+    "total_tokens": 50713,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "text_tokens": 2692
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 48017,
+      "cache_creation_tokens": 48017,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 48017,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 48017,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

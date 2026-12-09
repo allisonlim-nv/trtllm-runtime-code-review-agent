@@ -1,0 +1,206 @@
+{
+  "pr": 21373,
+  "n_eligible_comments": 10,
+  "n_issues": 10,
+  "n_implemented": 6,
+  "issues": [
+    {
+      "issue_id": "nv-pr21373::clang-format-halo-q-kernel",
+      "source": "coderabbit",
+      "author_login": "coderabbitai[bot]",
+      "path": "cpp/tensorrt_llm/kernels/moe/loadBalance/dynamicEplb/moeRebalanceHaloQKernel.cuh",
+      "claim": "The kernel header fails the clang-format pre-commit check, which blocks the merge. The wrapped plan_halo_m_warp_impl calls are one likely cause.",
+      "evidence_comment_ids": [
+        4432139432
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "CodeRabbit marked the comment 'Addressed in commit a2ae7f5'. The PR commit list also has 876f8f21e 'Apply clang-format to moeRebalanceHaloQKernel.cuh'.",
+      "priority": "P2",
+      "snap_id": "nv-pr21373",
+      "pr": 21373
+    },
+    {
+      "issue_id": "nv-pr21373::codespell-optin-variable",
+      "source": "coderabbit",
+      "author_login": "coderabbitai[bot]",
+      "path": "cpp/tests/unit_tests/kernels/moe/moeRebalanceHaloQTest.cu",
+      "claim": "The local variable `optin` in the gtest is flagged by the codespell pre-commit hook and should be renamed.",
+      "evidence_comment_ids": [
+        4432275302
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "CodeRabbit marked the comment 'Addressed in commits b7db460 to d21fb63'.",
+      "priority": "P2",
+      "snap_id": "nv-pr21373",
+      "pr": 21373
+    },
+    {
+      "issue_id": "nv-pr21373::breakable-graph-capture-break-guard",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/pyexecutor/breakable_cuda_graph_runner.py",
+      "claim": "capture_break_graphs() should guard against `_capture_stream is None` and `_capture_stream == current_stream`, to match capture(). Without the guard it raises AttributeError if called before capture or after clear(), and does redundant self-stream waits.",
+      "evidence_comment_ids": [
+        4734381107
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Commit 1d7afe419 'Guard break-graph capture on an unbound stream and answer\u2026' landed after the review, and the author replied to related review items in a10df36.",
+      "priority": "P1",
+      "snap_id": "nv-pr21373",
+      "pr": 21373
+    },
+    {
+      "issue_id": "nv-pr21373::packed-responses-background-error-check",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/executor/base_worker.py",
+      "claim": "Before forwarding PackedResponses, the leader should check _has_background_error() so a queued background error is not skipped. It should also assert that frontend_result_queues and postproc_batches are None so a misconfigured caller cannot crash bucket_responses_by_frontend.",
+      "evidence_comment_ids": [
+        4734381114
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "unclear",
+      "implementation_evidence": "No reply or commit addresses this comment directly. a10df36 'Address review: RPC worker results\u2026' may touch it, but that is not confirmed.",
+      "priority": "P1",
+      "snap_id": "nv-pr21373",
+      "pr": 21373
+    },
+    {
+      "issue_id": "nv-pr21373::results-dict-type-annotation",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/executor/base_worker.py",
+      "claim": "BaseWorker._results should be typed as dict[int, GenerationResult | None] now that submit() stores None for prefill-only requests.",
+      "evidence_comment_ids": [
+        4734381121
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "unclear",
+      "implementation_evidence": "No reply or commit explicitly confirms the annotation change.",
+      "priority": "P2",
+      "snap_id": "nv-pr21373",
+      "pr": 21373
+    },
+    {
+      "issue_id": "nv-pr21373::legacy-typing-generics",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/executor/base_worker.py",
+      "claim": "Use built-in generics (collections.abc.Iterable, tuple, list) instead of legacy typing.Iterable, Tuple and List, per the CODING_GUIDELINES static typing rule.",
+      "evidence_comment_ids": [
+        4734381124
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "unclear",
+      "implementation_evidence": "No reply or commit explicitly confirms the type-hint change.",
+      "priority": "P2",
+      "snap_id": "nv-pr21373",
+      "pr": 21373
+    },
+    {
+      "issue_id": "nv-pr21373::wide-ep-readme-helper-slot-default",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/llmapi/llm_args.py",
+      "claim": "examples/wide_ep/README.md and examples/wide_ep/ep_load_balancer/README.md still say helper_slot_mode defaults to per_layer_resident, but the default is now shared_banks.",
+      "evidence_comment_ids": [
+        4734381130
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "unclear",
+      "implementation_evidence": "No reply or commit confirms the README update.",
+      "priority": "P2",
+      "snap_id": "nv-pr21373",
+      "pr": 21373
+    },
+    {
+      "issue_id": "nv-pr21373::rpc-ray-worker-none-results",
+      "source": "human_runtime",
+      "author_login": "Wanli-Jiang",
+      "path": "tensorrt_llm/executor/base_worker.py",
+      "claim": "RPC/Ray workers also take the path that stores None for max_tokens==1 requests. RpcWorkerMixin._fail_pending_requests keeps only ids with a non-None result, so these requests get no ErrorResponse after an executor error. The behavior should be limited to worker_main or the code should check membership.",
+      "evidence_comment_ids": [
+        4749748840,
+        4750915923
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied that it was limited to worker_main in a10df36 via BaseWorker.proxy_holds_results, and added test_only_a_worker_behind_the_proxy_stores_no_result.",
+      "priority": "P1",
+      "snap_id": "nv-pr21373",
+      "pr": 21373
+    },
+    {
+      "issue_id": "nv-pr21373::kimi-k3-fused-route-quant-guard",
+      "source": "human_runtime",
+      "author_login": "Wanli-Jiang",
+      "path": "tensorrt_llm/_torch/models/modeling_kimi_linear.py",
+      "claim": "K3 relies on the MoE reading x only after _load_balancer_route runs the overlap. If the routed backend fuses route+quant it would quantize the unwritten latent, so a guard is needed that raises in that case.",
+      "evidence_comment_ids": [
+        4749748851,
+        4750916400
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author added a NotImplementedError guard in KimiK3MoERuntime.__init__ in a10df36, triggered when replica_plan_fuses_route_quant and takes_router_logit_partials() both hold.",
+      "priority": "P1",
+      "snap_id": "nv-pr21373",
+      "pr": 21373
+    },
+    {
+      "issue_id": "nv-pr21373::per-layer-resident-ep8-bind-budget",
+      "source": "human_runtime",
+      "author_login": "Wanli-Jiang",
+      "path": "tensorrt_llm/_torch/moe/kernels/megamoe_scheduler/geometry.py",
+      "claim": "per_layer_resident at EP8 for Kimi K3's 92 MoE layers needs about 1380 binds, past the ~960 budget, yet it is accepted for any EP<=8. It should be rejected with a clear error instead of a CUDA OOM at arena construction.",
+      "evidence_comment_ids": [
+        4749748860,
+        4750916803
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author added geometry.per_layer_helper_set_limit(world) in a10df36. _SharedSlotPool.build_layer now raises a ValueError before adding a set past the limit (63 layers at EP8, 119 at EP16), and a contract test pins the limits.",
+      "priority": "P1",
+      "snap_id": "nv-pr21373",
+      "pr": 21373
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 2688,
+    "prompt_tokens": 32418,
+    "total_tokens": 35106,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "text_tokens": 2688
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 32414,
+      "cache_creation_tokens": 32414,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 32414,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 32414,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

@@ -1,0 +1,231 @@
+{
+  "pr": 22400,
+  "n_eligible_comments": 11,
+  "n_issues": 11,
+  "n_implemented": 2,
+  "issues": [
+    {
+      "issue_id": "nv-pr22400::token-major-block-table-deferred-copy",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/attention/backends/trtllm.py",
+      "claim": "The token-major block table is refreshed inside prepare() before the deferred copy_batch_block_offsets copies replay. Reused metadata could then expose the previous batch's KV blocks.",
+      "evidence_comment_ids": [
+        4597794928,
+        4605696644
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "no",
+      "implementation_evidence": "The author declined. CSA2 metadata never has ragged verification, and the deferral applies only to all-context batches that have no generation rows. No change was made.",
+      "priority": "P1",
+      "snap_id": "nv-pr22400",
+      "pr": 22400
+    },
+    {
+      "issue_id": "nv-pr22400::confidence-bias-test-weak-assert",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/speculative/hw_agnostic/test_kimi_k3_dspark_semantics.py",
+      "claim": "The confidence-head load test only checks that a bias exists. It should compare the loaded bias with the checkpoint tensor, including in the published-key case.",
+      "evidence_comment_ids": [
+        4597794940,
+        4605697074
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "The author replied 'fixed in e599e942c9: both tests now compare the loaded bias with the checkpoint tensor'. Commit e599e942 is 'Check the loaded confidence bias against the checkpoint'.",
+      "priority": "P2",
+      "snap_id": "nv-pr22400",
+      "pr": 22400
+    },
+    {
+      "issue_id": "nv-pr22400::ragged-row-extents-after-device-windows",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/attention/backends/trtllm.py",
+      "claim": "apply_device_ragged_layout installs new req_idx and kv_correction values without rebuilding the ragged row kv lens or the token-major generation rows. Attention could then read causal extents built from the host windows.",
+      "evidence_comment_ids": [
+        4609716219,
+        4617761083
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "no",
+      "implementation_evidence": "The author declined. preprocess_inputs already calls on_update_kv_lens() after the windows are installed, which refreshes both. Adding a refresh in apply_device_ragged_layout would use lengths the overlap correction has not reached yet. No change was made.",
+      "priority": "P1",
+      "snap_id": "nv-pr22400",
+      "pr": 22400
+    },
+    {
+      "issue_id": "nv-pr22400::markov-previous-token-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/models/modeling_dspark.py",
+      "claim": "draft_confidence_logits has no test for the Markov previous-token alignment. The anchor must feed position 0 and the previous draft token must feed each later position.",
+      "evidence_comment_ids": [
+        4609716236,
+        4617762278
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "The author added test_confidence_logits_pair_each_position_with_its_previous_token in 1348373861, which is commit 13483738 ('Cover the previous-token inputs of the drafter's confidence head').",
+      "priority": "P2",
+      "snap_id": "nv-pr22400",
+      "pr": 22400
+    },
+    {
+      "issue_id": "nv-pr22400::dspark-pad-batch-sampling-mode-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/pyexecutor/cuda_graph_runner.py",
+      "claim": "No test checks that DSparkCUDAGraphRunner.pad_batch forwards sampling_mode to the base pad_batch, or that adp_shape_agreement is cleared afterwards.",
+      "evidence_comment_ids": [
+        4609716242,
+        4617762832
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "no",
+      "implementation_evidence": "The author declined. The same fix and its integration test live in #22308, and further coverage is left to that PR.",
+      "priority": "P2",
+      "snap_id": "nv-pr22400",
+      "pr": 22400
+    },
+    {
+      "issue_id": "nv-pr22400::gen-target-rows-device-windows",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/speculative/dflash.py",
+      "claim": "_gen_target_rows reads the host-prepared qo_indptr and verify_lens in device-window mode. It could select the wrong target rows when a device-selected window differs.",
+      "evidence_comment_ids": [
+        4609716257,
+        4617761615
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "no",
+      "implementation_evidence": "The author declined. spec_metadata.verify_lens and qo_indptr are views of persistent buffers that the device prologue overwrites with the selected windows before the forward, so no change was needed.",
+      "priority": "P1",
+      "snap_id": "nv-pr22400",
+      "pr": 22400
+    },
+    {
+      "issue_id": "nv-pr22400::cpu-only-marker-dspark-engine-tests",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/speculative/hw_agnostic/test_dspark_model_engine_runtime.py",
+      "claim": "The module lacks a cpu_only marker, so the added regression cases are not collected in the CPU stage.",
+      "evidence_comment_ids": [
+        4609716264,
+        4617763773
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "no",
+      "implementation_evidence": "The author declined. The cases run in l0_h100 and the module carries no cpu_only mark on main. Moving the module to the CPU stage is outside this PR.",
+      "priority": "P2",
+      "snap_id": "nv-pr22400",
+      "pr": 22400
+    },
+    {
+      "issue_id": "nv-pr22400::mamba-v2-reserved-index-slots-estimate",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/pyexecutor/kv_cache/mamba_cache_manager/mamba_cache_manager_v2.py",
+      "claim": "get_cache_size_per_token ignores the num_reserved_index_slots override that the constructor honors via max(). A larger override could make the estimate too small and fail _minimum_live_gpu_quota.",
+      "evidence_comment_ids": [
+        4617941785,
+        4621212721
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "no",
+      "implementation_evidence": "The author declined. The override is never larger than the manager's own count on any existing path, and get_cache_size_per_token is not given the argument.",
+      "priority": "P2",
+      "snap_id": "nv-pr22400",
+      "pr": 22400
+    },
+    {
+      "issue_id": "nv-pr22400::warmup-confidence-state-restore-on-failure",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/speculative/dflash.py",
+      "claim": "The warmup confidence state is not restored if a step after _on_block_drafted() raises during a warmup forward. The restore should run in a finally block.",
+      "evidence_comment_ids": [
+        4617941800,
+        4621213215
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "no",
+      "implementation_evidence": "The author declined. A raising forward fails all active requests, nothing reads the warmup scores afterwards, and the DSv4 worker restores on the success path only.",
+      "priority": "P2",
+      "snap_id": "nv-pr22400",
+      "pr": 22400
+    },
+    {
+      "issue_id": "nv-pr22400::ragged-gen-row-width-mismatch",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/speculative/dflash.py",
+      "claim": "With is_ragged_verify and a runtime_draft_len below the configured width, _gen_target_rows returns a different per-request row count than the positions, mask and slots built from runtime_draft_len. This would cause shape errors.",
+      "evidence_comment_ids": [
+        4624108534,
+        4631846570
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "no",
+      "implementation_evidence": "The author declined. In ragged mode the draft length always equals max_draft_len, and confidence scheduling is validated against draft_len_schedule and max_concurrency, so the widths agree. No change was made.",
+      "priority": "P1",
+      "snap_id": "nv-pr22400",
+      "pr": 22400
+    },
+    {
+      "issue_id": "nv-pr22400::ragged-rows-state-object-refactor",
+      "source": "human_runtime",
+      "author_login": "heyuhhh",
+      "path": "tensorrt_llm/_torch/attention/backends/trtllm.py",
+      "claim": "The ragged rows on the dense base metadata rely on two ClassVars, an opt-out flag checked in five places, and a type whitelist. They put a DeepSeek-V4 warmup concept on the base class, and both families allocate buffers they do not read. Suggests a state object like Fp4MlaState.",
+      "evidence_comment_ids": [
+        4638716318,
+        4645989221
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "no",
+      "implementation_evidence": "The author agreed but deferred it to a follow-up, because it reshuffles the DSA metadata that DeepSeek-V4 runs on and needs its own parity check. No change landed.",
+      "priority": "P2",
+      "snap_id": "nv-pr22400",
+      "pr": 22400
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 3439,
+    "prompt_tokens": 43031,
+    "total_tokens": 46470,
+    "completion_tokens_details": {
+      "reasoning_tokens": 424,
+      "text_tokens": 3015
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 43027,
+      "cache_creation_tokens": 43027,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 43027,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 43027,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

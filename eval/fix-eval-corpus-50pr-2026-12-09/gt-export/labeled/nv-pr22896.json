@@ -1,0 +1,180 @@
+{
+  "pr": 22896,
+  "n_eligible_comments": 38,
+  "n_issues": 8,
+  "n_implemented": 5,
+  "issues": [
+    {
+      "issue_id": "nv-pr22896::qsa-config-dropped-for-non-qwen4exp-gdn",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/modules/qwen4_exp/cache_manager.py",
+      "claim": "family_init_kwargs forwards sparse_attention_config only for Qwen4Exp, so a QSA-routed non-Qwen4Exp GDN model silently gets no QSA index buffers.",
+      "evidence_comment_ids": [
+        4695119464,
+        4704207765,
+        4704288507,
+        4714793304
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "no",
+      "implementation_evidence": "The author said the gate is unchanged from main and that QSA exists only in Qwen4-Exp. CodeRabbit withdrew the finding. No code change landed.",
+      "priority": "P2",
+      "snap_id": "nv-pr22896",
+      "pr": 22896
+    },
+    {
+      "issue_id": "nv-pr22896::conv-sections-layout-validation",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/recurrent_state_spec.py",
+      "claim": "mamba_params_from_recurrent_state_spec accepts convolution sections that do not match the documented (inner, grouped, grouped) or (grouped, grouped, inner) layout, such as (16,16,16). The resulting params then disagree with the declared state size.",
+      "evidence_comment_ids": [
+        4695119476,
+        4704207624
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "The author replied 'Done': the conversion accepts only the two section orders, and the no_inner_section test case covers (16,16,16). CodeRabbit marked it 'Addressed in the latest update'.",
+      "priority": "P2",
+      "snap_id": "nv-pr22896",
+      "pr": 22896
+    },
+    {
+      "issue_id": "nv-pr22896::ssm-plane-sharding-validation",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/recurrent_state_spec.py",
+      "claim": "The converter accepts an SSM plane declared with PlaneShard() (replicated) but drops the sharding policy. MambaKVCacheParams then divides heads by TP and under-budgets the per-rank SSM bytes.",
+      "evidence_comment_ids": [
+        4704265596,
+        4704706454
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "The author replied 'Done': the conversion rejects an SSM plane that is not split across ranks, and the ssm_not_sharded test covers it. CodeRabbit marked it 'Addressed in the latest update'.",
+      "priority": "P2",
+      "snap_id": "nv-pr22896",
+      "pr": 22896
+    },
+    {
+      "issue_id": "nv-pr22896::route-composite-configs-by-declaration",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/pyexecutor/_util.py",
+      "claim": "get_kv_cache_manager_cls gates the recurrent route on is_hybrid_linear, so composite configs such as Qwen3_5ForConditionalGeneration skip the recurrent route and fail at construction. The route should be gated on the declaration instead.",
+      "evidence_comment_ids": [
+        4734581579,
+        4734667106,
+        4734677814
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "no",
+      "implementation_evidence": "The author kept is_hybrid_linear on purpose to preserve main's selection results and deferred the change to a follow-up. CodeRabbit withdrew the finding because the wrappers swap in the text config at runtime.",
+      "priority": "P1",
+      "snap_id": "nv-pr22896",
+      "pr": 22896
+    },
+    {
+      "issue_id": "nv-pr22896::zero-recurrent-layer-selection-construction-mismatch",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/pyexecutor/_util.py",
+      "claim": "A config that declares recurrent state but has zero Mamba layers passes selection with a dense manager and then raises ValueError at construction. The rejection boundary should be aligned.",
+      "evidence_comment_ids": [
+        4734581586,
+        4734667267
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "no",
+      "implementation_evidence": "The author kept the split intentionally, since main behaves the same, and tracked alignment as a separate follow-up. No change landed.",
+      "priority": "P2",
+      "snap_id": "nv-pr22896",
+      "pr": 22896
+    },
+    {
+      "issue_id": "nv-pr22896::kimi-v1-extra-init-kwargs-dropped",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/pyexecutor/_util.py",
+      "claim": "The new factory calls the extra_init_kwargs hook only on the V2 path. A Kimi V1 CppMambaHybridCacheManager subclass that substitutes via RuntimeHooks.kv_cache_manager_cls would lose its extra constructor keywords.",
+      "evidence_comment_ids": [
+        4734581591,
+        4734667458
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "The author replied 'Done in 248359fb88': extra_init_kwargs now merges after the family kwargs on both V2 and V1 paths, and the merge test covers CppMambaHybridCacheManager. CodeRabbit marked it 'Addressed in commit 248359f'.",
+      "priority": "P1",
+      "snap_id": "nv-pr22896",
+      "pr": 22896
+    },
+    {
+      "issue_id": "nv-pr22896::kda-replay-predicate-stub-weak-assertion",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/pyexecutor/kv_cache/test_mamba_cache_manager.py",
+      "claim": "The KDA replay predicate stub returns replay_enabled for any argument, so the test would pass even if the factory sent the backbone instead of model_engine.model.",
+      "evidence_comment_ids": [
+        4734581594,
+        4734667706
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "The author replied 'Done in 248359fb88': the stub now asserts model is model_engine.model. CodeRabbit marked it 'Addressed in commit 248359f'.",
+      "priority": "P2",
+      "snap_id": "nv-pr22896",
+      "pr": 22896
+    },
+    {
+      "issue_id": "nv-pr22896::extra-kwargs-merge-precedence-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/pyexecutor/kv_cache/test_mamba_cache_manager.py",
+      "claim": "The test returns disjoint keys from extra_init_kwargs and family_init_kwargs, so reversing the merge order would still pass. It needs a shared key to verify override precedence.",
+      "evidence_comment_ids": [
+        4734581596,
+        4734667870
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "The author replied 'Done in 248359fb88': the subclass now overrides a family key (pretrained_config on V2, model_type on V1) and still asserts the untouched conv_state_layout. CodeRabbit marked it 'Addressed in commit 248359f'.",
+      "priority": "P2",
+      "snap_id": "nv-pr22896",
+      "pr": 22896
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 3019,
+    "prompt_tokens": 56273,
+    "total_tokens": 59292,
+    "completion_tokens_details": {
+      "reasoning_tokens": 626,
+      "text_tokens": 2393
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 56269,
+      "cache_creation_tokens": 56269,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 56269,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 56269,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

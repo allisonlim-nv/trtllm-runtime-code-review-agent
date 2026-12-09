@@ -1,0 +1,291 @@
+{
+  "pr": 22205,
+  "n_eligible_comments": 16,
+  "n_issues": 15,
+  "n_implemented": 3,
+  "issues": [
+    {
+      "issue_id": "nv-pr22205::gen-cancel-consensus-disabled-for-nongroup-requests",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/disaggregation/transceiver.py",
+      "claim": "The runtime-wide supports_idle_request_cancellation() disables GEN cancellation consensus for every GEN request. GENERATION_FIRST requests do not qualify for the group path, so they cancel locally and ranks can retire a replicated batch at different times.",
+      "evidence_comment_ids": [
+        4622137560
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "unclear",
+      "implementation_evidence": "Thread is resolved, but no author reply or commit explicitly addresses this finding.",
+      "priority": "P1",
+      "snap_id": "nv-pr22205",
+      "pr": 22205
+    },
+    {
+      "issue_id": "nv-pr22205::capacity-only-connector-skips-pre-schedule-gen-cancel",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/pyexecutor/py_executor.py",
+      "claim": "With a capacity-only connector, _cancel_waiting_disagg_requests and the scheduling filter return early on a protected TP2 GEN_INIT request. A request cancelled before admission can still acquire KV pages and start a receive.",
+      "evidence_comment_ids": [
+        4622137569
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "unclear",
+      "implementation_evidence": "Thread is resolved, but no explicit fix reference was found.",
+      "priority": "P1",
+      "snap_id": "nv-pr22205",
+      "pr": 22205
+    },
+    {
+      "issue_id": "nv-pr22205::recorded-timeout-not-in-first-cancel-vote",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/pyexecutor/py_executor.py",
+      "claim": "A py_kv_transfer_timed_out flag recorded before a user cancel is not passed as prior_failure in the first cancellation vote. The group can then commit CANCELLED and the executor clears the timeout instead of reporting a failure.",
+      "evidence_comment_ids": [
+        4622137574
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "unclear",
+      "implementation_evidence": "Thread is resolved. An author reply on a different thread says the vote now carries the committed timeout, but nothing ties it to this comment.",
+      "priority": "P1",
+      "snap_id": "nv-pr22205",
+      "pr": 22205
+    },
+    {
+      "issue_id": "nv-pr22205::recorded-timeout-completes-as-success",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/disaggregation/orchestration/coordinator.py",
+      "claim": "With keyed RankInfo admission, a timeout recorded by the executor can be followed by a receive that completes before the next poll. The request then stays eligible for first-token success, which clears the timeout and returns a normal response. The recorded timeout must be carried into the receive outcome exchange.",
+      "evidence_comment_ids": [
+        4622573259
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "unclear",
+      "implementation_evidence": "Thread is resolved. The author's later reply that the vote carries the committed timeout is on a different thread, so the link is only indirect.",
+      "priority": "P1",
+      "snap_id": "nv-pr22205",
+      "pr": 22205
+    },
+    {
+      "issue_id": "nv-pr22205::peer-cancellation-not-counted-as-prior-failure",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/disaggregation/transceiver.py",
+      "claim": "The cancellation vote checks only SessionStatus.ERROR. A peer-initiated cancellation leaves status CANCELLED with cancelled_by_peer=True, so the vote can return CANCELLED and the client sees a normal user cancellation. The vote should also count a peer-cancelled session as a prior failure.",
+      "evidence_comment_ids": [
+        4622779261
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Commit 4288e14b ('Preserve a retired FP4 peer failure across queued cancellation') and the author reply that the receive owner now preserves the peer-first failure on BF16 and FP4. This link is inferred, not an explicit fix reference.",
+      "priority": "P1",
+      "snap_id": "nv-pr22205",
+      "pr": 22205
+    },
+    {
+      "issue_id": "nv-pr22205::fp4-cancel-disposition-not-preserved-on-retry",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/disaggregation/transceiver.py",
+      "claim": "With an unready CUDA fence and no receive session, an FP4 cancel with prior_failure=True returns FAILED. A repeat call with the default argument returns CANCELLED, so the committed disposition is lost. It should be retained independently of the physical retirement marker.",
+      "evidence_comment_ids": [
+        4622573271
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "unclear",
+      "implementation_evidence": "Resolved thread with no explicit fix reference. Commit 4288e14b is a loosely related FP4 failure-preservation change.",
+      "priority": "P2",
+      "snap_id": "nv-pr22205",
+      "pr": 22205
+    },
+    {
+      "issue_id": "nv-pr22205::unpublished-gen-receive-published-while-cancel-pending",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/disaggregation/test_disagg_idle_cancellation.py",
+      "claim": "When cancellation catches a RuntimeError it returns PENDING or False and leaves the request in _unpublished_gen_receives. The next poll can then publish a receive for a request whose cancellation has not completed. A test should poll with a ready fence after the injected error and assert no receive starts.",
+      "evidence_comment_ids": [
+        4622137588,
+        4622573277
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "unclear",
+      "implementation_evidence": "Thread is resolved, but no explicit fix SHA or author reply addresses it.",
+      "priority": "P1",
+      "snap_id": "nv-pr22205",
+      "pr": 22205
+    },
+    {
+      "issue_id": "nv-pr22205::messenger-try-send-routed-drop",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/disaggregation/native/messenger.py",
+      "claim": "try_send() returns True whenever the send does not raise. A routed ROUTER send can silently drop a multipart message when the recipient's pipe is full, so the queueing guarantee should be limited to DEALER sockets.",
+      "evidence_comment_ids": [
+        4622779248
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "unclear",
+      "implementation_evidence": "Thread is resolved. The author's only reply on this file adds merge-order notes to the PR description, not a code change.",
+      "priority": "P2",
+      "snap_id": "nv-pr22205",
+      "pr": 22205
+    },
+    {
+      "issue_id": "nv-pr22205::noop-compat-test-keyword-and-default",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/disaggregation/test_disagg_coordinator.py",
+      "claim": "The no-op compatibility test supplies parameters positionally, so it passes even if the no-op renames receive_gen_init's defer parameter or makes it required. The test should also check the keyword call and the default-omitted call.",
+      "evidence_comment_ids": [
+        4622137581
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "unclear",
+      "implementation_evidence": "Thread is resolved, with no fix evidence.",
+      "priority": "P2",
+      "snap_id": "nv-pr22205",
+      "pr": 22205
+    },
+    {
+      "issue_id": "nv-pr22205::test-pending-request-excluded-from-scheduler-input",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/disaggregation/test_disagg_idle_cancellation.py",
+      "claim": "The TP1 test removes the cancelled request before _schedule runs, so it still passes if _schedule stops filtering pending cancellations. Add a case with a protected request left active as PENDING that checks the real _schedule passes only the healthy request to scheduler.schedule_request.",
+      "evidence_comment_ids": [
+        4622137595
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "unclear",
+      "implementation_evidence": "Thread is resolved, with no explicit fix evidence.",
+      "priority": "P2",
+      "snap_id": "nv-pr22205",
+      "pr": 22205
+    },
+    {
+      "issue_id": "nv-pr22205::test-tp2-must-reach-receive-admission",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/disaggregation/test_disagg_idle_cancellation.py",
+      "claim": "_ReachedScheduler stops preparation before disagg.admit() and receive_gen_init(), so request_and_receive_async.assert_not_called() is vacuous. The scheduler stub should return a fitting result so the healthy request starts and the cancelled one does not.",
+      "evidence_comment_ids": [
+        4622573283
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "unclear",
+      "implementation_evidence": "Thread is resolved, with no explicit fix evidence.",
+      "priority": "P2",
+      "snap_id": "nv-pr22205",
+      "pr": 22205
+    },
+    {
+      "issue_id": "nv-pr22205::test-cuda-fence-alone-blocks-retirement",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/disaggregated/test_rank_info_auth.py",
+      "claim": "The retirement test makes the fence ready before the peer session drains, so it passes even if retirement ignores the fence. Add a session-first variant where the session drains but the fence is unready, then assert both ranks retain the request and neither owner closes.",
+      "evidence_comment_ids": [
+        4622137604
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "unclear",
+      "implementation_evidence": "Thread is resolved, with no explicit fix evidence.",
+      "priority": "P2",
+      "snap_id": "nv-pr22205",
+      "pr": 22205
+    },
+    {
+      "issue_id": "nv-pr22205::test-rankinfo-rejection-on-one-rank-only",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/disaggregated/test_rank_info_auth.py",
+      "claim": "The test gives both participants the cached RankInfo rejection via [payload, payload], so a regression that checks only the local admission error would still pass. Use two rank-local transceivers with the rejection on only one rank, and assert FAILED and no receive startup on both.",
+      "evidence_comment_ids": [
+        4622137613
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "unclear",
+      "implementation_evidence": "Thread is resolved. Commit 91461f97 ('Preserve rejected RankInfo admission in receive cancellation accounting') is related, but nothing links it to this test change.",
+      "priority": "P2",
+      "snap_id": "nv-pr22205",
+      "pr": 22205
+    },
+    {
+      "issue_id": "nv-pr22205::extra-tp-allgather-in-second-cancel-call",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/pyexecutor/py_executor.py",
+      "claim": "In the TP2 context-first profile, the second _cancel_waiting_disagg_requests call reaches align_gen_cancellation and runs an extra host tp_allgather every iteration, even with no pending cancellation. Drop the call, or gate it on a flag already agreed across TP rather than on local canceled_req_ids.",
+      "evidence_comment_ids": [
+        4637640401,
+        4648984621
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "The author replied that both ranks now use the first cancellation vote to decide whether to run the post-poll pass. A two-rank host check showed one alignment per rank when idle and two when either rank has a cancellation. No SHA was cited.",
+      "priority": "P1",
+      "snap_id": "nv-pr22205",
+      "pr": 22205
+    },
+    {
+      "issue_id": "nv-pr22205::avoid-getattr-lazy-cancel-state-init",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/disaggregation/transceiver.py",
+      "claim": "__init__ already sets _cancelled_gen_receives and _receive_cancellation_intents, so the getattr(self, ...) reads and lazy re-creation violate the 'Avoid Reflection' guideline. Read the attributes directly, drop the lazy re-creation, and have object.__new__ test shells set both attributes.",
+      "evidence_comment_ids": [
+        4637640409,
+        4648984753
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "The author replied 'Agreed': the constructor now initializes both cancellation maps, accesses them directly, and test shells that skip the constructor initialize their own maps. No SHA was cited.",
+      "priority": "P2",
+      "snap_id": "nv-pr22205",
+      "pr": 22205
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 5508,
+    "prompt_tokens": 47205,
+    "total_tokens": 52713,
+    "completion_tokens_details": {
+      "reasoning_tokens": 1271,
+      "text_tokens": 4237
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 47201,
+      "cache_creation_tokens": 47201,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 47201,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 47201,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

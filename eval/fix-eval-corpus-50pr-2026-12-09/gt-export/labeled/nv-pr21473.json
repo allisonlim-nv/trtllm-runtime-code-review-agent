@@ -1,0 +1,256 @@
+{
+  "pr": 21473,
+  "n_eligible_comments": 15,
+  "n_issues": 13,
+  "n_implemented": 13,
+  "issues": [
+    {
+      "issue_id": "nv-pr21473::gsm8k-readme-stale-references",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "examples/llm-api/gsm8k_eval/README.md",
+      "claim": "The GSM8K evaluator README references files and gates that are absent or stale, and overstates benchmark comparability.",
+      "evidence_comment_ids": [
+        4447880953
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in 3595de1fb9. The README now points to this PR's baseline accuracy gate and qualifies benchmark comparability.",
+      "priority": "P2",
+      "snap_id": "nv-pr21473",
+      "pr": 21473
+    },
+    {
+      "issue_id": "nv-pr21473::gsm8k-records-nonobject-reply",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "examples/llm-api/gsm8k_eval/records.py",
+      "claim": "A non-object payload, choice or message in a reply raises AttributeError that is not caught, so one malformed reply aborts the whole run. It should be recorded as an error attempt.",
+      "evidence_comment_ids": [
+        4447880963
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in 2ab3329e25. Payload, choice and message must be objects, malformed replies are recorded as errors, and regression cases for non-object values were added.",
+      "priority": "P2",
+      "snap_id": "nv-pr21473",
+      "pr": 21473
+    },
+    {
+      "issue_id": "nv-pr21473::beam-readme-outdated-scope",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/_experimental/modeling_v2/models/beam/README.md",
+      "claim": "The Beam README says tests and serving registration are staged separately, but this PR includes them. It should list only the deferred features.",
+      "evidence_comment_ids": [
+        4447880977
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in 2ab3329e25 and clarified in 62a184ba53. The README now covers the tests and serving integration and lists the deferred features.",
+      "priority": "P2",
+      "snap_id": "nv-pr21473",
+      "pr": 21473
+    },
+    {
+      "issue_id": "nv-pr21473::gsm8k-test-docstring-overclaims",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tests/unittest/tools/test_nvfp4_serving_gsm8k_first100.py",
+      "claim": "The module docstring claims trigger, managed-server, process-lifecycle and CLI coverage that the file does not test (only protocol and records). Add tests for runner, server and eval_gsm8k, or trim the claim. Also drop the dangling `public` comment.",
+      "evidence_comment_ids": [
+        4452642150,
+        4447881012
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replies: the coverage claim was trimmed and the dangling comment removed in bbb6db9b66. Commit 5f1b6459 'remove stale GSM8K import-path comment' is in the commit list. The authors chose trimming over adding tests.",
+      "priority": "P2",
+      "snap_id": "nv-pr21473",
+      "pr": 21473
+    },
+    {
+      "issue_id": "nv-pr21473::beam-parser-preheader-text",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/llmapi/reasoning_parser.py",
+      "claim": "Text before the first header is streamed as content but folded into the header by parse(). For example, 'Pre<|message|>Hello<|return|>' streams 'PreHello' but parses to ''. Handle pre-header text identically in both paths and add a test reply.",
+      "evidence_comment_ids": [
+        4452642104
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in 9bbdc266dd. Header handling no longer depends on the next delimiter in the chunk, and leading-text cases were added where whole replies, two-piece splits and character streaming agree. Commit a190e333 'preserve Beam leading text across streaming boundaries' is in the commit list.",
+      "priority": "P1",
+      "snap_id": "nv-pr21473",
+      "pr": 21473
+    },
+    {
+      "issue_id": "nv-pr21473::beam-harmony-cli-choice-reference",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/llmapi/reasoning_parser.py",
+      "claim": "Registering beam_harmony_text adds a choice to trtllm-serve --reasoning_parser. The Choice in tests/unittest/api_stability/references/trtllm_serve_cli.yaml must be updated or test_serve_cli fails on type drift.",
+      "evidence_comment_ids": [
+        4452642109
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in 2beb087b8e by adding beam_harmony_text to the CLI reference. The author later verified that test_yaml_matches_live_surface passed on x86 and Arm at 75e0c86bc4.",
+      "priority": "P1",
+      "snap_id": "nv-pr21473",
+      "pr": 21473
+    },
+    {
+      "issue_id": "nv-pr21473::beam-parser-special-token-flag-docstring",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/llmapi/reasoning_parser.py",
+      "claim": "The docstring says the delimiters are non-special tokens, but the flag exists for special-token delimiters and disables skip_special_tokens on every chat request. Drop the flag and its assertion, or correct the docstring.",
+      "evidence_comment_ids": [
+        4452642116
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: docstring corrected in 739f94aa76. The flag and assertion were kept because <|return|> is an EOS/special token that would otherwise be dropped. Commit c91ba2df 'docs: explain Beam EOS special-token decoding' is in the commit list.",
+      "priority": "P2",
+      "snap_id": "nv-pr21473",
+      "pr": 21473
+    },
+    {
+      "issue_id": "nv-pr21473::beam-reference-model-shipped-in-library",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tests/unittest/_torch/modeling_v2/models/beam/_beam_reference.py",
+      "claim": "BeamForCausalLM is unregistered and used only by tests, yet this reference model that runs all 256 experts per token ships in _torch/models. Move it under tests/ and BeamConfig to _torch/configs/, or mark it reference-only.",
+      "evidence_comment_ids": [
+        4452642121
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in fe08afb271. The reference model and helpers moved into tests and BeamConfig into _torch/configs. The wheel now excludes the reference model.",
+      "priority": "P2",
+      "snap_id": "nv-pr21473",
+      "pr": 21473
+    },
+    {
+      "issue_id": "nv-pr21473::beam-reference-typing-builtins",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tests/unittest/_torch/modeling_v2/models/beam/_beam_reference.py",
+      "claim": "Use built-in list/dict/tuple instead of typing.List/Dict/Tuple in the new file, per CODING_GUIDELINES.",
+      "evidence_comment_ids": [
+        4452642127
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Commit e912f79e 'style: use built-in collection types in Beam references'. Author reply: fixed in 76a7a00db9.",
+      "priority": "P2",
+      "snap_id": "nv-pr21473",
+      "pr": 21473
+    },
+    {
+      "issue_id": "nv-pr21473::beam-weights-loader-annotations",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/_experimental/modeling_v2/models/beam/full_model_nvfp4__sm_103__tp4/weights.py",
+      "claim": "Annotate **loaders and add -> None. Annotate beam_nvfp4_checkpoint_loader in checkpoint_loader.py the same way, per CODING_GUIDELINES static typing.",
+      "evidence_comment_ids": [
+        4452642138
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in 81a1d6ff88. The loader constructor and registered factory now have explicit typed keyword arguments and return annotations.",
+      "priority": "P2",
+      "snap_id": "nv-pr21473",
+      "pr": 21473
+    },
+    {
+      "issue_id": "nv-pr21473::gsm8k-protocol-beam-specific-name",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "examples/llm-api/gsm8k_eval/protocol.py",
+      "claim": "The generic gsm8k-first100-public-v1 protocol freezes Beam's reasoning_effort: 128 into every request. Give it a Beam-specific name or keep chat_template_kwargs out of the frozen fields.",
+      "evidence_comment_ids": [
+        4452642142
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: renamed to beam-gsm8k-first100-public-v1 in 579a7375e4, updating the manifest, digest and docs. Commit 95ccac2c 'docs: identify the Beam-specific GSM8K protocol' is in the commit list.",
+      "priority": "P2",
+      "snap_id": "nv-pr21473",
+      "pr": 21473
+    },
+    {
+      "issue_id": "nv-pr21473::beam-test-cuda-sm103-gating",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/modeling_v2/models/beam/_components/dense_block/test_dense_block.py",
+      "claim": "Beam component suites assert CUDA at module import, causing collection errors on CPU-only hosts instead of skips. They should be gated on CUDA/sm_103 with pytestmark before the capability query. The cached-generation test needs the same gating and a documented memory precondition.",
+      "evidence_comment_ids": [
+        4460387586,
+        4475179114
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author replies: fixed in 08377721a7. All seven suites and the cached-generation tests now skip before native imports unless CUDA/SM103 is available. The 130 GiB memory precondition is documented. Isolated collection checks passed.",
+      "priority": "P2",
+      "snap_id": "nv-pr21473",
+      "pr": 21473
+    },
+    {
+      "issue_id": "nv-pr21473::beam-accuracy-runner-timeout-margin",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/integration/defs/accuracy/modeling_v2/beam/full_model_nvfp4__sm_103__tp4/test_accuracy.py",
+      "claim": "The runner time budget equals the pytest hard timeout (2700s), so pytest-timeout fires first. Timeout records, the summary and server shutdown are then skipped. The runner needs a cleanup margin.",
+      "evidence_comment_ids": [
+        4474964491
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Commit 16dab7db 'test: reserve cleanup time for Beam accuracy gate'. Author reply: fixed in 13e4977ee5. The runner gets 2400s within the 2700s limit, and a native run saved records and the failure summary with teardown in 5.33s.",
+      "priority": "P2",
+      "snap_id": "nv-pr21473",
+      "pr": 21473
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 5021,
+    "prompt_tokens": 45917,
+    "total_tokens": 50938,
+    "completion_tokens_details": {
+      "reasoning_tokens": 1224,
+      "text_tokens": 3797
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 45913,
+      "cache_creation_tokens": 45913,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 45913,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 45913,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

@@ -1,0 +1,267 @@
+{
+  "pr": 23033,
+  "n_eligible_comments": 13,
+  "n_issues": 13,
+  "n_implemented": 13,
+  "issues": [
+    {
+      "issue_id": "nv-pr23033::oneshot-refit-uses-same-weights",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/ray_orchestrator/multi_gpu/test_llm_update_weights_multi_gpu.py",
+      "claim": "The multi-GPU e2e test's second one-shot refit sends the same weights as the bucketed refit, so it passes even if the one-shot RPC applies nothing. The comment asks for deterministically different weights and an updated HF reference.",
+      "evidence_comment_ids": [
+        4749525906,
+        4750458387
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "The author dropped the one-shot refit in eff1505086 rather than changing its weights. The e2e now refits once, in buckets. Bucketed-vs-single-shot equivalence is covered by unit tests, and refit-after-refit is covered by the session test.",
+      "priority": "P1",
+      "snap_id": "nv-pr23033",
+      "pr": 23033
+    },
+    {
+      "issue_id": "nv-pr23033::prefix-cache-warmup-too-short",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/ray_orchestrator/multi_gpu/test_llm_update_weights_multi_gpu.py",
+      "claim": "The warm-up prompts are shorter than one KV block (32 tokens), so no reusable block exists. The prefix-cache invalidation test cannot detect stale KV blocks after a refit.",
+      "evidence_comment_ids": [
+        4749525911,
+        4749886439
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 39cb4ebdf0. The prompts share a ~90-token prefix, the Mamba snapshot interval is configured, reuse is asserted before the refit and no reuse after it. Mutation-verified by removing reset_prefix_cache().",
+      "priority": "P1",
+      "snap_id": "nv-pr23033",
+      "pr": 23033
+    },
+    {
+      "issue_id": "nv-pr23033::assert-piecewise-cuda-graph-replay",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/ray_orchestrator/multi_gpu/test_llm_update_weights_multi_gpu.py",
+      "claim": "The logit comparison also passes when generation runs eagerly. The test should assert that piecewise CUDA graphs are actually replayed after each refit.",
+      "evidence_comment_ids": [
+        4749525915,
+        4750067747
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in b29c23067e. A WorkerExtension probe counts piecewise graph replays and requires at least one per rank after each refit. Mutation-verified with piecewise graphs disabled.",
+      "priority": "P1",
+      "snap_id": "nv-pr23033",
+      "pr": 23033
+    },
+    {
+      "issue_id": "nv-pr23033::mamba-derived-buffer-address-stability",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/ray_orchestrator/single_gpu/test_partial_loading.py",
+      "claim": "Only the _A_expanded address was asserted. _D_expanded and dt_bias derived buffers could be reallocated with equal values and still pass, so a captured CUDA graph would reference stale memory.",
+      "evidence_comment_ids": [
+        4749525918,
+        4749886674
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 39cb4ebdf0. The test checks the addresses and values of _A_expanded, _dt_bias_expanded and _D_expanded after the second refit, using a second checkpoint that changes A_log, dt_bias and D.",
+      "priority": "P2",
+      "snap_id": "nv-pr23033",
+      "pr": 23033
+    },
+    {
+      "issue_id": "nv-pr23033::second-session-same-checkpoint",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/ray_orchestrator/single_gpu/test_partial_loading.py",
+      "claim": "Both update sessions load the same checkpoint, so a second session that discards every bucket would still pass. The comment asks for a different second checkpoint and a differing reference.",
+      "evidence_comment_ids": [
+        4749525922,
+        4749886895
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 39cb4ebdf0. The two sessions load different checkpoints (seeds 1 and 2), and the test asserts the two reference states differ and compares each session against its own reference.",
+      "priority": "P2",
+      "snap_id": "nv-pr23033",
+      "pr": 23033
+    },
+    {
+      "issue_id": "nv-pr23033::calibration-default-not-observed",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/ray_orchestrator/single_gpu/test_partial_loading.py",
+      "claim": "bind_mapper zeroes all calibration scalars, while the test sets them to 1.0 itself. The calibration test therefore never observes the real create_weights default and cannot detect the dummy-engine state it documents.",
+      "evidence_comment_ids": [
+        4765005406,
+        4765756696
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 8585f5f32b. bind_mapper sets the scalars to 1.0 after zeroing, and the test checks the value right after fixture construction. It was later reworked in 74c7ba6407 after lori-ren's review.",
+      "priority": "P2",
+      "snap_id": "nv-pr23033",
+      "pr": 23033
+    },
+    {
+      "issue_id": "nv-pr23033::calibration-assert-stale-parameters",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/ray_orchestrator/single_gpu/test_partial_loading.py",
+      "claim": "The assertions use Parameter objects collected before initialization and refit. A replaced registered scale would not be detected, so assertions should look up the current parameters by name.",
+      "evidence_comment_ids": [
+        4765005416,
+        4765756970
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 8585f5f32b. Each assertion looks the scalars up by name in the model's current parameters.",
+      "priority": "P2",
+      "snap_id": "nv-pr23033",
+      "pr": 23033
+    },
+    {
+      "issue_id": "nv-pr23033::buffer-address-before-first-refit",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/ray_orchestrator/single_gpu/test_partial_loading.py",
+      "claim": "Buffer addresses are recorded only after the first refit. A regression that replaces the dummy-initialized buffers during the first refit would go undetected, and a CUDA graph captured earlier would reference the old allocations.",
+      "evidence_comment_ids": [
+        4765005421,
+        4765756384
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 8585f5f32b. The three expanded buffers' addresses are recorded before the first refit and compared after both refits.",
+      "priority": "P2",
+      "snap_id": "nv-pr23033",
+      "pr": 23033
+    },
+    {
+      "issue_id": "nv-pr23033::calibration-test-masks-create-weights-state",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tests/unittest/_torch/ray_orchestrator/single_gpu/test_partial_loading.py",
+      "claim": "Zeroing and prefilling calibration suffixes to 1.0 in bind_mapper masks the real create_weights state, since NVFP4 uses torch.empty. The never-shipped KV-scale check must also assert at least one parameter exists, or skip models without KV scales such as qwen3-fp8_block_scales.",
+      "evidence_comment_ids": [
+        4766727633,
+        4767351386
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 74c7ba6407. bind_mapper no longer fills the scalars. Dummy init and refit are tested separately with a sentinel, and the KV-scale check runs only over models that have KV scales.",
+      "priority": "P2",
+      "snap_id": "nv-pr23033",
+      "pr": 23033
+    },
+    {
+      "issue_id": "nv-pr23033::moe-tactic-cases-collection-time-gpu-query",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tests/unittest/_torch/ray_orchestrator/single_gpu/test_partial_loading.py",
+      "claim": "moe_tactic_cases() filters with default_moe_tactic(), which queries the local GPU at collection time. CPU-side collection and SM100 execution therefore produce different test node IDs. The case list should be static and the default tactic skipped in the test body.",
+      "evidence_comment_ids": [
+        4766727636,
+        4767351898
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 74c7ba6407. moe_tactic_cases() is static now, and the default tactic is skipped in the test body.",
+      "priority": "P1",
+      "snap_id": "nv-pr23033",
+      "pr": 23033
+    },
+    {
+      "issue_id": "nv-pr23033::qwen35-skip-pre-blackwell-overbroad",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tests/unittest/_torch/ray_orchestrator/single_gpu/test_partial_loading.py",
+      "claim": "Function-level @skip_pre_blackwell on the Qwen3.5 tests prevents BF16 and FP8 block scales from running on Hopper. Gating should be per precision (mxfp8/nvfp4 only), and the abort test should not be skipped.",
+      "evidence_comment_ids": [
+        4766727642,
+        4767352406
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 74c7ba6407. The Qwen3.5 tests are gated per precision (MXFP8 and NVFP4 need Blackwell), and the abort test no longer needs it.",
+      "priority": "P2",
+      "snap_id": "nv-pr23033",
+      "pr": 23033
+    },
+    {
+      "issue_id": "nv-pr23033::typing-annotation-style",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tests/unittest/_torch/ray_orchestrator/multi_gpu/test_llm_update_weights_multi_gpu.py",
+      "claim": "The edited annotations should use built-in list/tuple and X | None syntax per CODING_GUIDELINES.md, and bare Callable annotations should specify argument and return types.",
+      "evidence_comment_ids": [
+        4766727651,
+        4767352928
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 74c7ba6407. The annotations use built-in generics and X | None, and the bare Callables have argument and return types.",
+      "priority": "P2",
+      "snap_id": "nv-pr23033",
+      "pr": 23033
+    },
+    {
+      "issue_id": "nv-pr23033::piecewise-replay-probe-double-patch",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tests/unittest/_torch/ray_orchestrator/multi_gpu/test_llm_update_weights_multi_gpu.py",
+      "claim": "install_piecewise_replay_probe patches torch.cuda.CUDAGraph.replay without guarding against double-patching, and does not restore the original method after collecting the counts.",
+      "evidence_comment_ids": [
+        4766727657,
+        4767353364
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 74c7ba6407. The probe refuses a second install and restores the original CUDAGraph.replay once the counts are read.",
+      "priority": "P1",
+      "snap_id": "nv-pr23033",
+      "pr": 23033
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 3841,
+    "prompt_tokens": 34500,
+    "total_tokens": 38341,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "text_tokens": 3841
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 34496,
+      "cache_creation_tokens": 34496,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 34496,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 34496,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

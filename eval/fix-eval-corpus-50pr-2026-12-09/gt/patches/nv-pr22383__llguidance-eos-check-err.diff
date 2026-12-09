@@ -1,0 +1,12 @@
+--- a/tensorrt_llm/_torch/pyexecutor/grammar_matcher.py
++++ b/tensorrt_llm/_torch/pyexecutor/grammar_matcher.py
+@@ -173,6 +173,9 @@ def accept_token(self, token_id: int) -> bool:
+             llguidance.torch.fill_next_token_bitmask(self._matcher,
+                                                      self._scratch_mask, 0)
+             self._stale_after_rollback = False
++            # llguidance records a failed mask computation (e.g. a resource limit) without raising, and an error state
++            # also reports is_stopped(): without this check, accepting EOS below would return True and hide the error.
++            self._check_err()
+         if self._matcher.is_stopped():
+             # Accept EOS token only if the matcher is stopped.
+             if token_id == self._eos_token:

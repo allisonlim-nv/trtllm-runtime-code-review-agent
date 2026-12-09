@@ -1,0 +1,106 @@
+{
+  "pr": 23084,
+  "n_eligible_comments": 4,
+  "n_issues": 4,
+  "n_implemented": 4,
+  "issues": [
+    {
+      "issue_id": "nv-pr23084::missing-test-mixed-alternative-placeholders",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/grpc/openengine/request_mapping.py",
+      "claim": "_validate_media_placeholders raises 'mixed image placeholder token sequences' when a prompt has two different alternative sequences for one modality, but no test reaches that branch. A test with two distinct alternatives should be added, and the misleading mixed-format comment updated.",
+      "evidence_comment_ids": [
+        4740944481,
+        4750198514
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Fixed in 7b59750909'. The two-alternative check was added to test_validate_media_placeholders_accepts_alternative_tokenized_placeholder and the count-mismatch comment was updated. CodeRabbit also marked it 'Addressed in commit 7b59750'.",
+      "priority": "P2",
+      "snap_id": "nv-pr23084",
+      "pr": 23084
+    },
+    {
+      "issue_id": "nv-pr23084::avoid-modeling-v2-import-in-legacy-k3-path",
+      "source": "human_runtime",
+      "author_login": "Wanli-Jiang",
+      "path": "tensorrt_llm/_torch/models/modeling_kimi_k3_vl.py",
+      "claim": "The legacy modeling_kimi_k3_vl.py path imports from modeling_v2 (mv2) code. This pattern should be avoided, since K3 is being migrated to MV2 anyway.",
+      "evidence_comment_ids": [
+        4750039284,
+        4750098287,
+        4750198159
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Fixed in 7b59750909'. The shared helpers were extracted into the neutral module tensorrt_llm/_torch/models/kimi_k3_processor_utils.py, so modeling_kimi_k3_vl.py no longer imports from modeling_v2.",
+      "priority": "P1",
+      "snap_id": "nv-pr23084",
+      "pr": 23084
+    },
+    {
+      "issue_id": "nv-pr23084::drop-unused-base-hooks",
+      "source": "human_runtime",
+      "author_login": "Wanli-Jiang",
+      "path": "tensorrt_llm/_torch/modeling_v2/models/kimi_k31/input_processor.py",
+      "claim": "The hooks get_text_with_mm_placeholders and expand_prompt_token_ids_for_mm, and kimi_k3_expand_prompt_token_ids_for_mm, are only called by the base call_with_token_ids, which both Kimi processors override. They run only in tests and should be dropped.",
+      "evidence_comment_ids": [
+        4750185219,
+        4750536121
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Done in 5e05ef1035'. The three hooks were dropped and the shared logic collapsed into KimiK3TokenIdExpansionMixin.",
+      "priority": "P2",
+      "snap_id": "nv-pr23084",
+      "pr": 23084
+    },
+    {
+      "issue_id": "nv-pr23084::bare-tensor-bool-eval-image-normalization",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/models/kimi_k3_processor_utils.py",
+      "claim": "`mm_data.get(\"image\") or []` evaluates a bare multi-element tensor as a Boolean and raises RuntimeError before the singleton handling runs. The value should be read first, then normalized with explicit None and list/tuple checks.",
+      "evidence_comment_ids": [
+        4751039603,
+        4751085743
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Fixed in 4c8a3d216f'. Image normalization now uses explicit None and (list, tuple) checks, and bare-tensor coverage was added to test_tokenized_media_pad_fallback_and_error_paths. CodeRabbit also marked it 'Addressed in commit 4c8a3d2'.",
+      "priority": "P2",
+      "snap_id": "nv-pr23084",
+      "pr": 23084
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 1350,
+    "prompt_tokens": 14427,
+    "total_tokens": 15777,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "text_tokens": 1350
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 14423,
+      "cache_creation_tokens": 14423,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 14423,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 14423,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

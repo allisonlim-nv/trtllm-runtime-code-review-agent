@@ -1,0 +1,600 @@
+{
+  "pr": 23555,
+  "n_eligible_comments": 33,
+  "n_issues": 32,
+  "n_implemented": 20,
+  "issues": [
+    {
+      "issue_id": "nv-pr23555::shm-output-namespace-collision",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/contracts/engine/v1/wire_codec.py",
+      "claim": "Output SHM names for token `out_abcdefgh` collide with default-name segments for token `abcdefgh` (both start with `trtllm_se_out_abcdefgh_`). Sweeping one engine can delete a live segment owned by another. Needs disjoint namespaces and full-token matching.",
+      "evidence_comment_ids": [
+        4836518941,
+        4839461074
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "no",
+      "implementation_evidence": "Author replied the file is kept byte-identical with PR-1 (#23464) to avoid conflicts. The adjustment is deferred to PR-1; no change landed in this PR.",
+      "priority": "P1",
+      "snap_id": "nv-pr23555",
+      "pr": 23555
+    },
+    {
+      "issue_id": "nv-pr23555::zmq-wire-cpu-test-cuda-export",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/contracts/engine/v1/wire_codec.py",
+      "claim": "The existing CPU test `test_zmq_wire.py` calls `make_cuda_ipc_ref` with a fake lacking `device`. It would now raise AttributeError and needs updating for the new CUDA export contract.",
+      "evidence_comment_ids": [
+        4836518958,
+        4839461408
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: test_zmq_wire.py was synced byte-identically to PR-1 in 09370b8cd1 (142/142 passing).",
+      "priority": "P2",
+      "snap_id": "nv-pr23555",
+      "pr": 23555
+    },
+    {
+      "issue_id": "nv-pr23555::strict-tokenizer-digest-unverifiable",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/llmapi/engine_client/grpc/capabilities.py",
+      "claim": "If the engine advertises a tokenizer file digest but the local tokenizer has none of the fingerprinted files, the empty local digest is skipped and strict startup proceeds. A missing local digest should fail verification.",
+      "evidence_comment_ids": [
+        4836518967,
+        4839461950
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 09370b8cd1 per author reply: strict tokenizer verification now fails fast when an advertised digest cannot be computed locally.",
+      "priority": "P1",
+      "snap_id": "nv-pr23555",
+      "pr": 23555
+    },
+    {
+      "issue_id": "nv-pr23555::bos-only-fingerprint-unchecked",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/llmapi/engine_client/grpc/capabilities.py",
+      "claim": "The fingerprint presence check ignores a BOS-only engine fingerprint, so a BOS mismatch with the local tokenizer lets the frontend start. `bos_token_id` must be included in the check.",
+      "evidence_comment_ids": [
+        4836518974,
+        4839462439
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 09370b8cd1 per author reply: fingerprint comparison now checks BOS-only tokenizer fingerprints.",
+      "priority": "P1",
+      "snap_id": "nv-pr23555",
+      "pr": 23555
+    },
+    {
+      "issue_id": "nv-pr23555::eos-dropped-when-user-stops-fill-limit",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/llmapi/engine_client/grpc/request_mapper.py",
+      "claim": "When user stop sequences fill the wire stop-sequence limit, a secondary model EOS token is silently dropped. Generation can then continue past the model's second terminator. The request should be rejected instead.",
+      "evidence_comment_ids": [
+        4836518990,
+        4839462872
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 09370b8cd1 per author reply: exceeding the wire stop-sequence limit now raises ValueError instead of silently dropping model EOS tokens.",
+      "priority": "P1",
+      "snap_id": "nv-pr23555",
+      "pr": 23555
+    },
+    {
+      "issue_id": "nv-pr23555::secondary-eos-dropped-without-sampling-params",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/llmapi/engine_client/grpc/request_mapper.py",
+      "claim": "When `sampling_params` is None, the mapper returns early and never assembles the secondary EOS IDs as stop sequences. Generation can continue past EOS token 5.",
+      "evidence_comment_ids": [
+        4836661411,
+        4839470641
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 09370b8cd1 per author reply: `_fill_stop` preserves secondary tokenizer EOS IDs even when sampling_params is None.",
+      "priority": "P1",
+      "snap_id": "nv-pr23555",
+      "pr": 23555
+    },
+    {
+      "issue_id": "nv-pr23555::secondary-eos-zero-stop-slots",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/llmapi/engine_client/grpc/request_mapper.py",
+      "claim": "If the engine advertises `stop.max_sequences=0` (or no stop capability) and the model has secondary EOS IDs, the mapper discards the extra EOS and capability validation accepts it. The request should be rejected when a secondary EOS cannot fit.",
+      "evidence_comment_ids": [
+        4839652973
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "unclear",
+      "implementation_evidence": "No author reply. The comment was raised after commit f753aaace5, and the later commit d2672c662d touched related tests, but no explicit link to this finding.",
+      "priority": "P1",
+      "snap_id": "nv-pr23555",
+      "pr": 23555
+    },
+    {
+      "issue_id": "nv-pr23555::session-submit-request-snapshot",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/llmapi/engine_client/grpc/session.py",
+      "claim": "`submit()` queues the caller's protobuf by reference. Mutating the handle or fields after validation makes the writer send a different request than `_inflight` tracks, so the iterator may never complete. It should queue an owned copy.",
+      "evidence_comment_ids": [
+        4836518997,
+        4839463348
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 09370b8cd1 per author reply: submit() now validates and queues a copied Request snapshot.",
+      "priority": "P1",
+      "snap_id": "nv-pr23555",
+      "pr": 23555
+    },
+    {
+      "issue_id": "nv-pr23555::cancel-starved-by-submit-backlog",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/llmapi/engine_client/grpc/session.py",
+      "claim": "The writer loop checks for cancellations only after draining `_pending_submits`. While the submit queue stays non-empty, the engine keeps generating for disconnected clients. Cancellations should be flushed between submit batches.",
+      "evidence_comment_ids": [
+        4836519009,
+        4839463905
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 09370b8cd1 and f753aaace5 per author reply: _writer_loop flushes pending cancellations before each submit batch and short-circuits same-turn submit+cancel locally.",
+      "priority": "P1",
+      "snap_id": "nv-pr23555",
+      "pr": 23555
+    },
+    {
+      "issue_id": "nv-pr23555::progress-timer-late-vs-stall-deadline",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/llmapi/engine_client/grpc/session.py",
+      "claim": "`_progress_timer_loop` polls every progress_interval_ms/2, so Progress reports can arrive up to half an interval late. Past the host's session_stall_timeout_ms the host may judge the session a slow consumer. The timer should wake at the next trigger deadline.",
+      "evidence_comment_ids": [
+        4836519014,
+        4839464319
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 09370b8cd1 per author reply: progress scheduling anchors on the first unreported frame timestamp and bounds the timer below session_stall_timeout_ms.",
+      "priority": "P1",
+      "snap_id": "nv-pr23555",
+      "pr": 23555
+    },
+    {
+      "issue_id": "nv-pr23555::local-cancel-wait-accepted-contradiction",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/llmapi/engine_client/grpc/session.py",
+      "claim": "For same-turn submit()+cancel(), the local short-circuit calls `_push_row()` which sets accepted=True and resolves `wait_accepted()` successfully even though the request never reached the engine. Local cancellation needs a separate completion path.",
+      "evidence_comment_ids": [
+        4839652993
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "unclear",
+      "implementation_evidence": "No author reply or explicit follow-up commit addressing it. Commit d2672c662d landed after the comment, but its message does not mention this.",
+      "priority": "P2",
+      "snap_id": "nv-pr23555",
+      "pr": 23555
+    },
+    {
+      "issue_id": "nv-pr23555::frontend-stop-strings-dedup-by-token-ids",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/serve/grpc_frontend/facade.py",
+      "claim": "The mapper deduplicates stops by encoded token IDs, so distinct stop strings that encode identically (e.g. `ab`/`bc` -> `<unk>`) lose one from frontend text matching. The text matcher should be built from all validated request strings.",
+      "evidence_comment_ids": [
+        4836519022,
+        4839464775
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 09370b8cd1 per author reply: all user stop strings are preserved for frontend text matching.",
+      "priority": "P1",
+      "snap_id": "nv-pr23555",
+      "pr": 23555
+    },
+    {
+      "issue_id": "nv-pr23555::tokens-logprobs-after-frontend-stop",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/serve/grpc_frontend/facade.py",
+      "claim": "Token IDs and logprobs generated after a frontend-detected stop are still published, skewing logprobs and usage. The detokenizer's token boundary should be applied before publishing.",
+      "evidence_comment_ids": [
+        4836519028,
+        4839465249
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 09370b8cd1 per author reply: once a sequence hits a frontend stop string it is frozen, so trailing tokens/logprobs are not published.",
+      "priority": "P1",
+      "snap_id": "nv-pr23555",
+      "pr": 23555
+    },
+    {
+      "issue_id": "nv-pr23555::explicit-tokenizer-revision-not-forwarded",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/serve/grpc_frontend/facade.py",
+      "claim": "With a remote `--tokenizer` and pinned `tokenizer_revision`, the repo ID is loaded without the revision. The default revision gets loaded instead, which can cause a spurious fingerprint mismatch at startup.",
+      "evidence_comment_ids": [
+        4836519033,
+        4839465789
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 09370b8cd1 per author reply: explicit tokenizer loading now forwards the selected revision.",
+      "priority": "P1",
+      "snap_id": "nv-pr23555",
+      "pr": 23555
+    },
+    {
+      "issue_id": "nv-pr23555::insecure-grpc-transport-remote-engine",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/serve/grpc_frontend/facade.py",
+      "claim": "Remote TCP engine endpoints are accepted but the facade always uses an insecure gRPC channel. Prompt token IDs and generated outputs can be read on-path (CWE-319). A protected or authenticated transport is needed for remote targets.",
+      "evidence_comment_ids": [
+        4836519038,
+        4839466283,
+        4839653073
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "no",
+      "implementation_evidence": "The author's reply (09370b8cd1 / f753aaace5) only covers redacting endpoints in error strings and /server_info. It does not add TLS or auth for remote transport.",
+      "priority": "P1",
+      "snap_id": "nv-pr23555",
+      "pr": 23555
+    },
+    {
+      "issue_id": "nv-pr23555::responses-thinking-budget-before-history-write",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/serve/openai_server.py",
+      "claim": "An unsupported `thinking_token_budget` on /v1/responses is rejected only after preprocessing has already overwritten the stored conversation history. This leaves the rejected turn visible to later follow-ups.",
+      "evidence_comment_ids": [
+        4836519042,
+        4839466799
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 09370b8cd1 per author reply: /v1/responses rejects unsupported thinking_token_budget with HTTP 400 before persisting conversation history.",
+      "priority": "P1",
+      "snap_id": "nv-pr23555",
+      "pr": 23555
+    },
+    {
+      "issue_id": "nv-pr23555::responses-top-logprobs-unsupported",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/serve/openai_server.py",
+      "claim": "The Responses route accepts `top_logprobs>0` and returns HTTP 200, but its serializers emit no token logprobs. It should reject positive top_logprobs until they can be returned.",
+      "evidence_comment_ids": [
+        4836661431,
+        4839471556
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 09370b8cd1 per author reply: /v1/responses rejects top_logprobs > 0 with HTTP 400 before persisting conversation history.",
+      "priority": "P1",
+      "snap_id": "nv-pr23555",
+      "pr": 23555
+    },
+    {
+      "issue_id": "nv-pr23555::responses-store-before-engine-validation",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/serve/openai_server.py",
+      "claim": "A stored Responses follow-up that the engine rejects at generate time (e.g. `temperature=1.0` on a temperature=0-only engine) has already replaced the stored conversation messages. Prompt preparation must be separated from the history commit.",
+      "evidence_comment_ids": [
+        4839653084
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "unclear",
+      "implementation_evidence": "No author reply or explicit fix for this later finding.",
+      "priority": "P1",
+      "snap_id": "nv-pr23555",
+      "pr": 23555
+    },
+    {
+      "issue_id": "nv-pr23555::engine-grpc-test-unbounded-waits",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/llmapi/engine_client/grpc/test_engine_grpc_client.py",
+      "claim": "Test waits on iterators and `wait_accepted()` are unbounded, so a lost protocol event hangs instead of failing. They need `asyncio.wait_for` and session close in `finally`.",
+      "evidence_comment_ids": [
+        4836519046,
+        4839467323
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 09370b8cd1 per author reply: test waits are bounded with asyncio.wait_for and sessions closed in finally blocks.",
+      "priority": "P2",
+      "snap_id": "nv-pr23555",
+      "pr": 23555
+    },
+    {
+      "issue_id": "nv-pr23555::importorskip-silent-skip-cpu-tests",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/serve/grpc_frontend/test_external_engine_mvp.py",
+      "claim": "Using `importorskip` for required frontend modules lets the CPU E2E/regression tests silently skip on a packaging regression. They should use ordinary imports.",
+      "evidence_comment_ids": [
+        4836519053,
+        4839467867
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 09370b8cd1 per author reply: required frontend modules are imported directly so missing imports fail the test.",
+      "priority": "P2",
+      "snap_id": "nv-pr23555",
+      "pr": 23555
+    },
+    {
+      "issue_id": "nv-pr23555::serve-limits-yaml-type-validation",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/commands/serve.py",
+      "claim": "Merged serving limits (`num_serve_frontends`, `num_postprocess_workers`, `max_beam_width`) from YAML are compared uncoerced. A quoted `\"1\"` is wrongly rejected, and mismatched types can raise TypeError. They should be validated with declared types first.",
+      "evidence_comment_ids": [
+        4836661380,
+        4839468296
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 09370b8cd1 per author reply: merged serving limits are validated before comparison in endpoint mode.",
+      "priority": "P1",
+      "snap_id": "nv-pr23555",
+      "pr": 23555
+    },
+    {
+      "issue_id": "nv-pr23555::generation-config-auto-ignored",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/commands/serve.py",
+      "claim": "`--generation-config auto` is silently ignored in external-engine mode, so model default sampling params are not applied. It should be applied or rejected.",
+      "evidence_comment_ids": [
+        4836661388,
+        4839468908
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 09370b8cd1 per author reply: --generation-config auto is rejected explicitly in TLLM_ENGINE_ENDPOINT mode.",
+      "priority": "P1",
+      "snap_id": "nv-pr23555",
+      "pr": 23555
+    },
+    {
+      "issue_id": "nv-pr23555::mistral-tokenizer-stop-encode-typeerror",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/llmapi/engine_client/grpc/request_mapper.py",
+      "claim": "`_encode_text_no_special` fails with TypeError on the inner Mistral tokenizer. Its `encode(s, bos, eos)` takes no `add_special_tokens`, so any request with a stop string fails during mapping.",
+      "evidence_comment_ids": [
+        4836661396,
+        4839469611
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 09370b8cd1 per author reply: _encode_text_no_special supports Mistral-native tokenizers with a bos=False, eos=False fallback.",
+      "priority": "P1",
+      "snap_id": "nv-pr23555",
+      "pr": 23555
+    },
+    {
+      "issue_id": "nv-pr23555::implicit-sampling-value-outside-domain",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/llmapi/engine_client/grpc/request_mapper.py",
+      "claim": "When a request omits a sampling parameter, the HTTP adapter's implicit default (e.g. temperature=1.0) can fall outside the engine's advertised domain and get rejected. An implicit value should be sent only if the domain accepts it.",
+      "evidence_comment_ids": [
+        4836661406,
+        4839470174
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 09370b8cd1 per author reply: implicit sampling parameters are validated against engine capability domains before submission.",
+      "priority": "P1",
+      "snap_id": "nv-pr23555",
+      "pr": 23555
+    },
+    {
+      "issue_id": "nv-pr23555::custom-tokenizer-stop-prefix-leak",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/serve/grpc_frontend/facade.py",
+      "claim": "On the custom-tokenizer fallback path, partial stop-string prefixes (e.g. `Hello</`) are published via SSE before the full stop is detected and cannot be retracted. Possible stop prefixes must be held back.",
+      "evidence_comment_ids": [
+        4836661422,
+        4839471152
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 09370b8cd1 per author reply: the fallback detokenizer holds back partial stop-string prefixes when include_stop_str_in_output=False.",
+      "priority": "P1",
+      "snap_id": "nv-pr23555",
+      "pr": 23555
+    },
+    {
+      "issue_id": "nv-pr23555::detokenizer-pending-history-unbounded",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/serve/detokenize.py",
+      "claim": "On the fallback path, pending-text history retains every growing tail (e.g. a long newline run), giving quadratic memory use (~128 MiB for 16 KiB output). A rolling history sized to the longest encoded stop is needed.",
+      "evidence_comment_ids": [
+        4839653010
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "unclear",
+      "implementation_evidence": "No author reply. Later commit d2672c662d exists, but no explicit link to this finding.",
+      "priority": "P2",
+      "snap_id": "nv-pr23555",
+      "pr": 23555
+    },
+    {
+      "issue_id": "nv-pr23555::fallback-min-tokens-text-stop",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/serve/grpc_frontend/facade.py",
+      "claim": "The fallback path publishes a complete text stop (e.g. ` world!`) at token 4 despite `min_tokens=5`. The incremental path applies min_tokens differently, so stop eligibility must be consistent.",
+      "evidence_comment_ids": [
+        4839653020
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "unclear",
+      "implementation_evidence": "No author reply or explicit fix.",
+      "priority": "P2",
+      "snap_id": "nv-pr23555",
+      "pr": 23555
+    },
+    {
+      "issue_id": "nv-pr23555::withhold-tokens-logprobs-pending-stop",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/serve/grpc_frontend/facade.py",
+      "claim": "While an encoded stop can still match across rows (e.g. `</` then `ans>`), the facade publishes the token ID and logprob from the first row. Streaming cannot retract them. They should be held with the pending stop boundary.",
+      "evidence_comment_ids": [
+        4839653030
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "unclear",
+      "implementation_evidence": "No author reply or explicit fix.",
+      "priority": "P1",
+      "snap_id": "nv-pr23555",
+      "pr": 23555
+    },
+    {
+      "issue_id": "nv-pr23555::restore-text-after-earlier-frontend-stop",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/serve/grpc_frontend/facade.py",
+      "claim": "When a frontend text stop precedes a later integer stop token in a terminal row, the integer-stop branch re-decodes and restores the text cut by the earlier stop. It also reports the wrong stop_reason. The match positions must be compared.",
+      "evidence_comment_ids": [
+        4839653040
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "unclear",
+      "implementation_evidence": "No author reply or explicit fix.",
+      "priority": "P2",
+      "snap_id": "nv-pr23555",
+      "pr": 23555
+    },
+    {
+      "issue_id": "nv-pr23555::implicit-tokenizer-revision-mistral",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/serve/grpc_frontend/facade.py",
+      "claim": "With `tokenizer_revision=B` and no explicit tokenizer, the Mistral loader still uses the model snapshot A directory. The wrong tokenizer is loaded and fingerprinted. Artifacts should be resolved from the original repo at revision B.",
+      "evidence_comment_ids": [
+        4839653047
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "unclear",
+      "implementation_evidence": "No author reply or explicit fix.",
+      "priority": "P1",
+      "snap_id": "nv-pr23555",
+      "pr": 23555
+    },
+    {
+      "issue_id": "nv-pr23555::external-frontend-unbounded-drain-timeout",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/serve/grpc_frontend/launch.py",
+      "claim": "With the default `serve_graceful_shutdown_timeout_s=None`, Uvicorn waits indefinitely for an active completion the engine never finishes. facade.aclose() is not called until Uvicorn returns. A finite default drain timeout is needed in external-engine mode.",
+      "evidence_comment_ids": [
+        4839653061
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "unclear",
+      "implementation_evidence": "No author reply or explicit fix.",
+      "priority": "P2",
+      "snap_id": "nv-pr23555",
+      "pr": 23555
+    },
+    {
+      "issue_id": "nv-pr23555::contract-test-mmap-failure-posix-fallocate",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/contracts/test_engine_v1_contract.py",
+      "claim": "The mmap-failure subcase depends on the host's `posix_fallocate`. If the os.write fallback runs, the mocked mmap is never reached and pytest.raises fails. A successful posix_fallocate must be injected so the mmap path is forced.",
+      "evidence_comment_ids": [
+        4839653094
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "unclear",
+      "implementation_evidence": "No author reply or explicit fix.",
+      "priority": "P2",
+      "snap_id": "nv-pr23555",
+      "pr": 23555
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 9989,
+    "prompt_tokens": 61284,
+    "total_tokens": 71273,
+    "completion_tokens_details": {
+      "reasoning_tokens": 1375,
+      "text_tokens": 8614
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 61280,
+      "cache_creation_tokens": 61280,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 61280,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 61280,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

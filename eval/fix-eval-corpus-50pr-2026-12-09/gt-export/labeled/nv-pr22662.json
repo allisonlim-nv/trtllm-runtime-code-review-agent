@@ -1,0 +1,46 @@
+{
+  "pr": 22662,
+  "n_eligible_comments": 2,
+  "n_issues": 2,
+  "n_qualifying": 0,
+  "issues": [
+    {
+      "issue_id": "nv-pr22662::test-streamed-logits-total-count",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/sampler/test_logits_logprobs.py",
+      "claim": "The streamed-logits test for end_index=2 could pass with only the final row delivered; it should count all streamed logits rows and assert the total equals len(sequence.token_ids).",
+      "evidence_comment_ids": [
+        4638681085
+      ],
+      "kind": "runtime_related",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied that commit 3a9e8eb sums rows across chunks and checks the total equals len(sequence.token_ids); CodeRabbit marked it addressed.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22662",
+      "pr": 22662
+    },
+    {
+      "issue_id": "nv-pr22662::test-streamed-chunk-advance-by-one",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/sampler/test_logits_logprobs.py",
+      "claim": "The streaming test should assert each cumulative token list advances by exactly one token per chunk, so that duplicate rows plus a skipped token do not pass the count check.",
+      "evidence_comment_ids": [
+        4655726886
+      ],
+      "kind": "runtime_related",
+      "runtime_related": false,
+      "implemented": "unclear",
+      "implementation_evidence": "No author reply or visible follow-up commit addressing this advance-by-one assertion.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22662",
+      "pr": 22662
+    }
+  ],
+  "qualifying": [],
+  "parse_error": false
+}

@@ -1,0 +1,303 @@
+{
+  "pr": 21052,
+  "n_eligible_comments": 15,
+  "n_issues": 15,
+  "n_implemented": 7,
+  "issues": [
+    {
+      "issue_id": "nv-pr21052::gemma4-implicit-positions-xy-order",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/models/modeling_gemma4mm.py",
+      "claim": "Implicit image positions use indexing=\"ij\", which transposes coordinates relative to Gemma4UnifiedImageProcessor and changes the embeddings. They should use (x, y) order, with a regression test using distinct per-axis weights.",
+      "evidence_comment_ids": [
+        4581347386,
+        4581608416
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in 7e839d0d08, fill now uses indexing=\"xy\". Added test_gemma4_implicit_positions_follow_the_processor_axes, which fails without the fix.",
+      "priority": "P1",
+      "snap_id": "nv-pr21052",
+      "pr": 21052
+    },
+    {
+      "issue_id": "nv-pr21052::cuda-shared-tensor-equal-sync",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/models/modeling_multimodal_mixin.py",
+      "claim": "_same_signature_entry calls torch.equal on distinct CUDA shared tensors, which forces a host sync during encoder grouping. Distinct CUDA tensors should be treated as incompatible and take the split path.",
+      "evidence_comment_ids": [
+        4581347389,
+        4581608662
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in 1fe11d0915. Distinct shared tensors are compared only on the host, and device tensors take the split path. Added test_equal_shared_tensors_share_a_call_only_on_the_host under assert_no_cuda_sync.",
+      "priority": "P2",
+      "snap_id": "nv-pr21052",
+      "pr": 21052
+    },
+    {
+      "issue_id": "nv-pr21052::move-to-device-tuple-fields",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/inputs/multimodal.py",
+      "claim": "_move_to_device does not recurse into tuple-valued item fields, so their tensors stay on the host when a device is requested.",
+      "evidence_comment_ids": [
+        4581347393,
+        4581608875
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "no",
+      "implementation_evidence": "Author declined. _apply_tensor_operation leaves tuples unchanged for every operation, no model declares tuple fields, and tuple support belongs in that helper outside this PR.",
+      "priority": "P2",
+      "snap_id": "nv-pr21052",
+      "pr": 21052
+    },
+    {
+      "issue_id": "nv-pr21052::host-staging-test-fixed-deadline",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/misc/test_host_staging.py",
+      "claim": "Busy-stream host-staging tests assert a fixed 200 ms deadline and a calibrated GPU sleep, which makes them timing-dependent and flaky.",
+      "evidence_comment_ids": [
+        4581347416,
+        4581609023
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "unclear",
+      "implementation_evidence": "Author reply: fixed in 4fd9a1ed0e using a held device_sleep stream. Later the staged uploader was removed and the host-staging test registration dropped, so the final state of this test is unclear.",
+      "priority": "P2",
+      "snap_id": "nv-pr21052",
+      "pr": 21052
+    },
+    {
+      "issue_id": "nv-pr21052::encoder-transfer-test-fixed-delay",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/multimodal/test_encoder_input_transfer.py",
+      "claim": "The prefetch test requires a pending event via a fixed GPU sleep, which is timing-dependent. It should use a controlled stream gate with a bounded release timeout.",
+      "evidence_comment_ids": [
+        4581347420,
+        4581609187
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "unclear",
+      "implementation_evidence": "Author reply: fixed in 4fd9a1ed0e by holding the aux stream with device_sleep. Later the transfer-accounting test and uploader were moved out of the PR, so whether it survives is unclear.",
+      "priority": "P2",
+      "snap_id": "nv-pr21052",
+      "pr": 21052
+    },
+    {
+      "issue_id": "nv-pr21052::kv-estimate-reserve-multiple-encoder-batches",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/pyexecutor/_util.py",
+      "claim": "The KV estimate reserves room for only one encoder batch. With the overlap scheduler or aux-stream prefetch the copy-stream pool settles at two or more batches, so the allocator may sync and free cached blocks mid-step.",
+      "evidence_comment_ids": [
+        4581588653,
+        4586168700
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "unclear",
+      "implementation_evidence": "Author reply: fixed in 435efcd17c, with StagedUploader enforcing at most two batches and the estimate reserving two pools. Later the staged uploader and copy stream were removed entirely, which supersedes the fix.",
+      "priority": "P1",
+      "snap_id": "nv-pr21052",
+      "pr": 21052
+    },
+    {
+      "issue_id": "nv-pr21052::remove-unused-batch-by-item-partitions",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/inputs/multimodal.py",
+      "claim": "batch_by_item_partitions and _batched_item_lengths have no product caller and are used only by tests. They should be routed through the builder or dropped.",
+      "evidence_comment_ids": [
+        4581588660,
+        4586169073
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: dropped both helpers and moved the batching tests to _batch_item_values. No SHA was cited.",
+      "priority": "P2",
+      "snap_id": "nv-pr21052",
+      "pr": 21052
+    },
+    {
+      "issue_id": "nv-pr21052::field-shadows-dataclasses-field",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/models/modeling_multimodal_mixin.py",
+      "claim": "The local variable `field` shadows the imported dataclasses.field. It should be renamed, for example to `gathered`.",
+      "evidence_comment_ids": [
+        4581588664,
+        4586169398
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: renamed to `gathered` in both places.",
+      "priority": "P2",
+      "snap_id": "nv-pr21052",
+      "pr": 21052
+    },
+    {
+      "issue_id": "nv-pr21052::use-self-device-paths-not-getattr",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/models/modeling_qwen2vl.py",
+      "claim": "The class defines multimodal_data_device_paths, so self.multimodal_data_device_paths should be used instead of getattr. The same applies in qwen3vl, cosmos3_edge, gemma4mm and mistral.",
+      "evidence_comment_ids": [
+        4581588668,
+        4586169821
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: done in all five places, and CPU test stand-ins now set multimodal_data_device_paths=[].",
+      "priority": "P2",
+      "snap_id": "nv-pr21052",
+      "pr": 21052
+    },
+    {
+      "issue_id": "nv-pr21052::shared-tensor-device-policy",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/models/modeling_multimodal_mixin.py",
+      "claim": "Shared tensor fields are not checked against per-modality device policy. Payloads sharing one CPU tensor can be batched in one call, and it is moved to CUDA for both even though only one modality lists it in the device paths.",
+      "evidence_comment_ids": [
+        4581664892,
+        4583964817
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "unclear",
+      "implementation_evidence": "Author reply: fixed in 435efcd17c, with the device-policy check applied to shared tensors and test_a_shared_tensor_keeps_each_payload_policy added. Later the staged-uploader and transfer changes were removed or split out, so the final state is unclear.",
+      "priority": "P2",
+      "snap_id": "nv-pr21052",
+      "pr": 21052
+    },
+    {
+      "issue_id": "nv-pr21052::split-signature-partition-policy",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/models/modeling_multimodal_mixin.py",
+      "claim": "Split-call signatures omit item_axis and padding_value, so payloads with different policies are regrouped and _batch_fields raises instead of encoding them in separate calls.",
+      "evidence_comment_ids": [
+        4581664895,
+        4583965142
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "no",
+      "implementation_evidence": "Author declined. The error is intentional because disagreeing policies indicate a wrong model declaration, and an existing test expects the raise.",
+      "priority": "P2",
+      "snap_id": "nv-pr21052",
+      "pr": 21052
+    },
+    {
+      "issue_id": "nv-pr21052::gemma4-video-derived-partitions-in-builder",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/models/modeling_gemma4mm.py",
+      "claim": "On a partial cache hit, the default encoder builder reads only stored partitions and raises MultimodalEncoderContractError, although item selection derived video spans from num_frames. The two should use the same partition source.",
+      "evidence_comment_ids": [
+        4584135581,
+        4586538378
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in 001c3a5dd1. Gemma4 encode_multimodal_inputs installs partitions from get_multimodal_item_partitions on a request view. Test added in ac2cdc59b8 that fails without the fix.",
+      "priority": "P2",
+      "snap_id": "nv-pr21052",
+      "pr": 21052
+    },
+    {
+      "issue_id": "nv-pr21052::encoder-dominant-peak-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/pyexecutor/_util.py",
+      "claim": "The KV estimation test supplies the same peak for both phases, so it still passes if the encoder peak is removed from the max. A test with distinct encoder and LLM peaks is needed.",
+      "evidence_comment_ids": [
+        4584135593,
+        4586538917
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "unclear",
+      "implementation_evidence": "Author reply: added test_copy_stream_pool_keeps_an_encoder_dominant_peak in b41ad816e1. The copy-stream pool reserve it tests was later removed with the staged uploader, so the final state is unclear.",
+      "priority": "P2",
+      "snap_id": "nv-pr21052",
+      "pr": 21052
+    },
+    {
+      "issue_id": "nv-pr21052::gemma4-whole-payload-fallback-no-partitions",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/models/modeling_gemma4mm.py",
+      "claim": "When there are no stored partitions and no num_frames, the default builder raises MultimodalEncoderContractError. The documented whole-payload encoding fallback should be kept and tested.",
+      "evidence_comment_ids": [
+        4586746505,
+        4594355926
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "no",
+      "implementation_evidence": "b2023b8d32 added the whole-payload fallback, but 98869e465f12 later removed it. Gemma4 now rejects video without num_frames at admission (see commit b4689e38 \"Reject Gemma4 videos without frame counts at admission\"), the opposite of what was requested.",
+      "priority": "P2",
+      "snap_id": "nv-pr21052",
+      "pr": 21052
+    },
+    {
+      "issue_id": "nv-pr21052::weight-update-held-multimodal-embedding",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/pyexecutor/py_executor.py",
+      "claim": "invalidate_multimodal_encoder_cache rejects only active requests holding item cache keys. A chunked-prefill request holding a whole multimodal_embedding can be replayed with output from the old encoder weights, so the update should be refused while one is active.",
+      "evidence_comment_ids": [
+        4594447650,
+        4624934155
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in da88bb4ca3. The invalidation now also refuses while an active request holds a multimodal_embedding. Added test_weight_invalidation_rejects_held_embeddings, which fails without the fix.",
+      "priority": "P1",
+      "snap_id": "nv-pr21052",
+      "pr": 21052
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 5697,
+    "prompt_tokens": 47067,
+    "total_tokens": 52764,
+    "completion_tokens_details": {
+      "reasoning_tokens": 1504,
+      "text_tokens": 4193
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 47063,
+      "cache_creation_tokens": 47063,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 47063,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 47063,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

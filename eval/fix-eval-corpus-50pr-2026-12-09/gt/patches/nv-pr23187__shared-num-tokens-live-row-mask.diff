@@ -1,0 +1,19 @@
+--- a/tensorrt_llm/_torch/moe/custom_ops/cute_dsl_megamoe_custom_op.py
++++ b/tensorrt_llm/_torch/moe/custom_ops/cute_dsl_megamoe_custom_op.py
+@@ -3984,11 +3984,12 @@ def forward(
+                         (rows, int(self.hidden_size)),
+                         sh_stride,
+                     )
+-                    if (
+-                        getattr(launch_kernel, "shared_live_rows", False)
+-                        and self._shared_live_row_word is not None
++                    if getattr(launch_kernel, "shared_live_rows", False) and (
++                        self._shared_live_row_word is not None or int(shared_num_tokens) < rows
+                     ):
+-                        shared_live_word = self._shared_live_row_word
++                        shared_live_word = _shared_live_row_word_tensor(
++                            self._shared_live_row_word, local_workspace.device
++                        )
+                         shared_live_rows = int(shared_num_tokens)
+                 num_experts = int(
+                     getattr(launch_kernel, "adaptive_route_experts", None)

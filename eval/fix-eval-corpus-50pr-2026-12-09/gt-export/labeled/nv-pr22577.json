@@ -1,0 +1,159 @@
+{
+  "pr": 22577,
+  "n_eligible_comments": 7,
+  "n_issues": 7,
+  "n_implemented": 6,
+  "issues": [
+    {
+      "issue_id": "nv-pr22577::reuse-preempt-max-seq-len-gsm8k",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/integration/defs/accuracy/test_kimi3.py",
+      "claim": "The reuse_preempt variant sets max_seq_len=3072, which can reject GSM8K prompts that exceed that limit (GSM8K allows up to 4096 input tokens plus 256 output tokens). The variant should be sized to MAX_INPUT_LEN + MAX_OUTPUT_LEN or the limit should be enforced.",
+      "evidence_comment_ids": [
+        4619163213,
+        4620204102
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "no",
+      "implementation_evidence": "Author declined to change: kept max_seq_len=3072 because GSM8K prompts fit and raising it to 4352 needs a larger pool, which causes reused_blocks=0 and defeats the variant's purpose.",
+      "priority": "P2",
+      "snap_id": "nv-pr22577",
+      "pr": 22577
+    },
+    {
+      "issue_id": "nv-pr22577::reuse-stats-silent-pass",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/integration/defs/accuracy/test_llm_api_pytorch.py",
+      "claim": "If get_stats returns no KV iteration metrics, or iterReusedBlocks is missing, reused_blocks becomes zero and the no_reuse assertion passes silently. The test should assert that windows is non-empty and each window contains iterReusedBlocks.",
+      "evidence_comment_ids": [
+        4632977613,
+        4672259259
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Fixed in 8881220681': the test now asserts stats are non-empty and every window has iterReusedBlocks. CodeRabbit marked it addressed in commit 8881220.",
+      "priority": "P2",
+      "snap_id": "nv-pr22577",
+      "pr": 22577
+    },
+    {
+      "issue_id": "nv-pr22577::unreachable-chunked-prefill-gate",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/_torch/pyexecutor/py_executor_creator.py",
+      "claim": "The chunked-prefill gate for aggregated Helix is unreachable because _validate_agg_helix_args already raises when enable_chunked_prefill is False, and the later paths that disable chunked context cannot fire for Helix. If it did trip, the message would tell users to enable a flag they already set. Drop it, or turn it into an internal assertion that reuses is_agg_helix.",
+      "evidence_comment_ids": [
+        4669858637,
+        4672262936
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Removed in 8881220681, and the description is updated. _validate_agg_helix_args already covers it.'",
+      "priority": "P2",
+      "snap_id": "nv-pr22577",
+      "pr": 22577
+    },
+    {
+      "issue_id": "nv-pr22577::stale-branch-snapshot-point",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/_torch/pyexecutor/kv_cache/mamba_cache_manager/mamba_cache_manager_v2.py",
+      "claim": "_apply_branch_snapshot_point checks point > current_position before alignment, but alignment rounds the point down and can land it at or behind the cursor. The stale point then remains in expect_snapshot_points, breaking an invariant that used to hold. Aligned points <= context_current_position should be dropped.",
+      "evidence_comment_ids": [
+        4669858645,
+        4672263259
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 8881220681: the branch point is now aligned before the > current_position check, so a point at or behind the cursor is not added. The author deliberately did not drop all such points in _align_snapshot_points because try_commit_blocks relies on them.",
+      "priority": "P2",
+      "snap_id": "nv-pr22577",
+      "pr": 22577
+    },
+    {
+      "issue_id": "nv-pr22577::partial-reuse-override-log-noise",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/_torch/pyexecutor/kv_cache/kv_cache_manager_v2.py",
+      "claim": "The info log about forcing partial reuse off fires on every aggregated-Helix engine with reuse because enable_partial_reuse defaults to True, even if the user never set it. It should log only when the field was set explicitly (or be demoted to debug) and the behavior should be documented in the Helix docs.",
+      "evidence_comment_ids": [
+        4669858659,
+        4672263635
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 8881220681: it now warns only when enable_partial_reuse is explicitly set (model_fields_set), and the behavior is documented in helix.md.",
+      "priority": "P2",
+      "snap_id": "nv-pr22577",
+      "pr": 22577
+    },
+    {
+      "issue_id": "nv-pr22577::kimi3-tokens-per-block-literal",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tests/integration/defs/accuracy/test_kimi3.py",
+      "claim": "_assert_helix_reuse_blocks derives its expected count from HELIX_TOKENS_PER_BLOCK, but the engine is built with the literal tokens_per_block=64. Use the constant so the probe and engine cannot drift.",
+      "evidence_comment_ids": [
+        4669858672,
+        4672263998
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Fixed in 8881220681.'",
+      "priority": "P2",
+      "snap_id": "nv-pr22577",
+      "pr": 22577
+    },
+    {
+      "issue_id": "nv-pr22577::validate-request-test-stubs-incomplete",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/pyexecutor/test_py_executor.py",
+      "claim": "The SimpleNamespace fixtures used for _validate_request lack raise_if_validation_failed and _validate_embedding_bias, so the cases fail with AttributeError instead of the expected ValueError or acceptance. No-op mocks should be added while keeping retention validation real.",
+      "evidence_comment_ids": [
+        4672557490,
+        4673477194
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Fixed in 31f7d9e808': stubs now include raise_if_validation_failed and _validate_embedding_bias. CodeRabbit marked it addressed in commits 31f7d9e to 3b1b17d.",
+      "priority": "P1",
+      "snap_id": "nv-pr22577",
+      "pr": 22577
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 2206,
+    "prompt_tokens": 18914,
+    "total_tokens": 21120,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "text_tokens": 2206
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 18910,
+      "cache_creation_tokens": 18910,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 18910,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 18910,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

@@ -1,0 +1,34 @@
+--- a/tensorrt_llm/_torch/pyexecutor/_util.py
++++ b/tensorrt_llm/_torch/pyexecutor/_util.py
+@@ -5134,15 +5134,6 @@ def _create_kv_cache_manager(
+                 sparse_attention_config=sparse_attention_config,
+                 mamba_params=mamba_params,
+                 model=model)
+-            # Constructor arguments a manager class adds for its model (a
+-            # modeling_v2 family's own hybrid manager).
+-            extra_init_kwargs = getattr(kv_cache_manager_cls,
+-                                        "extra_init_kwargs", None)
+-            if extra_init_kwargs is not None:
+-                family_kwargs = {
+-                    **family_kwargs,
+-                    **extra_init_kwargs(_model_config),
+-                }
+         else:
+             (attention_cache_type, attention_num_kv_heads, attention_head_dim,
+              family_kwargs) = _legacy_recurrent_manager_arguments(
+@@ -5153,6 +5144,15 @@ def _create_kv_cache_manager(
+                  model,
+                  num_kv_heads=per_layer_num_kv_heads,
+                  head_dim=head_dim)
++        # Constructor arguments a manager class adds for its model (a
++        # modeling_v2 family's own hybrid manager).
++        extra_init_kwargs = getattr(kv_cache_manager_cls, "extra_init_kwargs",
++                                    None)
++        if extra_init_kwargs is not None:
++            family_kwargs = {
++                **family_kwargs,
++                **extra_init_kwargs(_model_config),
++            }
+         kv_cache_manager = kv_cache_manager_cls(
+             # recurrent-state parameters
+             mamba_params.state_size,

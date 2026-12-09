@@ -1,0 +1,10 @@
+--- a/tensorrt_llm/_torch/visual_gen/attention/attention.py
++++ b/tensorrt_llm/_torch/visual_gen/attention/attention.py
+@@ -639,6 +639,7 @@ def enable_fp8_output(self) -> bool:
+         skips its own quantization. Call after weights are loaded; returns whether it applies
+         (FP8 Q/K/V producer on and a static FP8 to_out)."""
+         to_out = self.to_out[0]
++        self._fp8_out_scale = None
+         if self._fp8_qkv_producer and to_out.quant_method.supports_cublas_epilogues(to_out):
+             self._fp8_out_scale = to_out.input_scale
+         return self._fp8_out_scale is not None

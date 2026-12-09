@@ -1,0 +1,49 @@
+# Phase B uncertain shortlist (Allison spot-check)
+
+n=45
+
+- `nv-pr20836::test-wan-fp8-stability` · proposed **breakage** · Truncated stability finding on a test file. The defect is not visible, but 'Major stability' suggests a possible CPU-only test failure. Tie-break to breakage.
+- `nv-pr21473::beam-reference-model-shipped-in-library` · proposed **style_nit** · Packaging and organization issue: a test-only reference model ships in the library. No runtime misbehavior.
+- `nv-pr21973::device-only-helper-scope-inputs` · proposed **style_nit** · Avoids a wasteful vector allocation. This is a minor efficiency cleanup.
+- `nv-pr21973::no-scope-warning-misleading-abort` · proposed **style_nit** · Only the warning text changed, and no guard was added.
+- `nv-pr21973::release-op-eager-only-vs-compiled-graph` · proposed **breakage** · An effectful op not wired into compiled-graph lowering or ordering can misbehave under compilation. It was made eager-only.
+- `nv-pr21973::release-scope-precondition-doc-and-nested-test` · proposed **breakage** · Nested scope lease release has an unchecked correctness precondition. A nested test was added.
+- `nv-pr21973::share-window-requested-cache` · proposed **style_nit** · Redundant-dispatch optimization with a shared cache. No correctness issue.
+- `nv-pr22291::qwen3-8-flash-next-fp8-missing-step-targets` · proposed **style_nit** · Missing declaration only causes a false non-support warning, plus doc cells. No functional failure.
+- `nv-pr22383::build-native-empty-jobs-early-return` · proposed **breakage** · The native fill runs on empty lists and may warn and start a spurious cooldown, which is a wrong control path.
+- `nv-pr22383::integration-test-guided-draft-loop-case` · proposed **breakage** · The opt-in guided draft loop had no real GPU coverage and a real-matcher test was added. This is a coverage gap on a shipped runtime path.
+- `nv-pr22577::reuse-stats-silent-pass` · proposed **style_nit** · This strengthens a test assertion so it does not pass vacuously. It is test hygiene with no identified product defect.
+- `nv-pr22614::in-place-tag-change-before-capture-test` · proposed **breakage** · Missing coverage for a stale-tag scenario before CUDA graph capture could hide wrong results; test was added.
+- `nv-pr22614::sm120-skip-staging-padded-v-tiles` · proposed **breakage** · Kernel runtime change that skips staging of padded tiles; the issue is wasted traffic, but it is a real behavior change in the kernel with no specific test.
+- `nv-pr22626::sampling-params-eos-merge-test-coverage` · proposed **breakage** · Missing test for merging EOS lists into existing stop tokens. The merge logic is runtime behavior and the new test covers it, so this is a coverage gap on real logic.
+- `nv-pr22652::fp8-cache-miss-backend-not-asserted` · proposed **style_nit** · Strengthens a test assertion without a demonstrated product defect.
+- `nv-pr22652::warp-kernel-test-lane-coverage-and-exact-check` · proposed **style_nit** · Expands test coverage and uses an exact comparison. This is test-only hardening with no specific product bug shown.
+- `nv-pr22832::allocation-messages-vs-is-device-oom-chain` · proposed **style_nit** · The resolution documents an intentional difference (explicit causes only) rather than changing behavior.
+- `nv-pr22832::incomplete-capture-notice-formatting` · proposed **breakage** · A bare error notice could be treated as a complete incident and start the cooldown, which suppresses the fallback capture.
+- `nv-pr22840::startup-steps-null-vs-empty` · proposed **breakage** · Conflating 'not collected' with an empty list is a wrong-result serialization issue.
+- `nv-pr22840::startup-tagging-warning` · proposed **breakage** · Removing the warning makes a silent startup-tagging failure undetectable above INFO level.
+- `nv-pr22946::per-request-tensor-params` · proposed **style_nit** · Test-input strengthening: distinct per-request values with a row-wise reference; no product defect shown.
+- `nv-pr23033::calibration-default-not-observed` · proposed **style_nit** · Test fixture hygiene: the test sets calibration scalars itself and never observes the real create_weights default.
+- `nv-pr23084::avoid-modeling-v2-import-in-legacy-k3-path` · proposed **style_nit** · Import structure and module-layering refactor; behavior is unchanged and there is no concrete failure.
+- `nv-pr23084::missing-test-mixed-alternative-placeholders` · proposed **style_nit** · Adds test coverage for an existing branch and updates a comment; no product defect.
+- `nv-pr23090::coderabbit-unequal-moe-chunk-test` · proposed **breakage** · Equal chunks let a tail-slicing or reconstruction regression pass; the unequal-chunk test closes that gap.
+- `nv-pr23121::restore-postdrop-pagepool-assertion` · proposed **breakage** · Restores removed coverage of the failed-release visibility lifecycle after the pool is dropped.
+- `nv-pr23121::test-inflight-component-visibility` · proposed **breakage** · The test would pass even if component groups were removed mid-report; the fix catches that wrong-report behavior.
+- `nv-pr23121::test-teardown-provider-owner` · proposed **breakage** · The test did not exercise removal of the first executor's providers, so a teardown leak could go undetected.
+- `nv-pr23152::e2e-engine-test-layer-count` · proposed **breakage** · The test checked only the exit code, so a truncation regression (all 36 layers built) would pass undetected.
+- `nv-pr23152::engine-runner-test-ci-registration` · proposed **breakage** · The test file was not registered in CI, so the finite-fill test never ran; this is a coverage gap.
+- `nv-pr23152::hook-test-hand-truncates-config` · proposed **breakage** · The test bypassed the real hooks, so hook regressions would go uncaught.
+- `nv-pr23152::serving-model-imports-benchmark-tool` · proposed **style_nit** · Dependency-direction and layering cleanup; the import was removed and no runtime misbehavior is claimed.
+- `nv-pr23187::reject-nonfinite-tuned-output` · proposed **breakage** · The test would pass on NaN output, hiding wrong kernel results. This is assert-strengthening, but it closes a real false-pass hole.
+- `nv-pr23203::test-unmap-pages-interrupt-rollback` · proposed **breakage** · Covers a guard that preserves the original exception during rollback; losing it would mask errors in product code.
+- `nv-pr23322::captured-forward-result-before-replay` · proposed **breakage** · The test could pass even when the captured public forward was wrong, so the captured path was effectively unverified.
+- `nv-pr23322::fp4-autotune-cache-hit-assert` · proposed **breakage** · Without a cache-hit assertion, a regression that ignores the autotune cache would go undetected.
+- `nv-pr23322::fp8-block-scale-gemm-served-cache-hit` · proposed **breakage** · A numerically identical fallback would pass the old check, so a served-path autotune cache regression could slip through.
+- `nv-pr23322::fp8-block-scale-small-m-outer-race` · proposed **breakage** · The test did not prove the outer choose_one race ran, so a wrong tuning path could go undetected.
+- `nv-pr23322::fp8-linear-tactic-replay-no-tvm-ffi` · proposed **style_nit** · The reviewer accepted documenting the single-(K,N) scope as an alternative to adding the case, so this is a weak coverage-scope nit rather than a demonstrated defect.
+- `nv-pr23324::perf-test-sync-classification-uses-comment-headers` · proposed **breakage** · The agent's classification logic assumes comment headers sit above blocks, so it would misclassify GB200/GB300 blocks and produce wrong behavior.
+- `nv-pr23324::perf-test-sync-sections-and-snippet-nonexistent` · proposed **breakage** · The documented layout and YAML snippet do not match the real file, so following them would create unconditioned blocks and wrong entries.
+- `nv-pr23379::lazy-export-hooks-test-coverage` · proposed **breakage** · The new lazy `__getattr__` hooks convert AttributeError to ImportError, and that runtime behavior was untested for the package roots.
+- `nv-pr23379::serialization-legacy-pattern-test` · proposed **breakage** · Removing raw-module pattern matching in the restricted-serialization path would go unnoticed without the old_module assertion.
+- `nv-pr23379::serialization-unmatched-pattern-test` · proposed **style_nit** · Test-only assertion strengthening for an allowlist matcher; no product defect shown. Weak negative-case gap.
+- `nv-pr23474::eager-workspace-reclamation-test-context-plan-ld-workspaces` · proposed **style_nit** · Test strengthening for the reclamation check so it catches pinned references. No concrete product defect established.

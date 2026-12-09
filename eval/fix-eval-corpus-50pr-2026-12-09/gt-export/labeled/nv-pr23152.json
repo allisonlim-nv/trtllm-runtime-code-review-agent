@@ -1,0 +1,458 @@
+{
+  "pr": 23152,
+  "n_eligible_comments": 25,
+  "n_issues": 25,
+  "n_implemented": 22,
+  "issues": [
+    {
+      "issue_id": "nv-pr23152::auto-backend-hf-model-id",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "examples/layer_wise_benchmarks/run.py",
+      "claim": "The default `--backend auto` opens `<model>/config.json` directly, so a Hugging Face model ID raises FileNotFoundError before the runner is built.",
+      "evidence_comment_ids": [
+        4757059882
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in caae642bc9a. `select_backend` reads config.json locally, or fetches it via `hf_hub_download` for non-directory paths.",
+      "priority": "P1",
+      "snap_id": "nv-pr23152",
+      "pr": 23152
+    },
+    {
+      "issue_id": "nv-pr23152::scheduled-encoder-start-worker",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/pyexecutor/py_executor_creator.py",
+      "claim": "`start_worker=False` is ignored on the scheduled-encoder path, because `_create_scheduled_encoder_executor` calls `start_worker()` unconditionally.",
+      "evidence_comment_ids": [
+        4757059897
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in caae642bc9a. `start_worker` is forwarded to the scheduled-encoder helper, which starts the worker only when it is True.",
+      "priority": "P2",
+      "snap_id": "nv-pr23152",
+      "pr": 23152
+    },
+    {
+      "issue_id": "nv-pr23152::prefix-larger-than-checkpoint",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/tools/layer_wise_benchmarks/engine_runner.py",
+      "claim": "A layer prefix N larger than the checkpoint's layer count silently builds only the full model (num_layers=None) instead of being rejected.",
+      "evidence_comment_ids": [
+        4757059908
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in caae642bc9a. EngineRunner raises when N exceeds the checkpoint's layer count, and a test was added.",
+      "priority": "P1",
+      "snap_id": "nv-pr23152",
+      "pr": 23152
+    },
+    {
+      "issue_id": "nv-pr23152::eager-ignores-seeded-ids",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/tools/layer_wise_benchmarks/engine_runner.py",
+      "claim": "Eager runs ignore the seeded input IDs, which reach the model only through CUDA graph replay, so eager and graph measurements can use different inputs.",
+      "evidence_comment_ids": [
+        4757059921
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: addressed in caae642bc9a. Seeded ids are generated only for graph replay and the docstring documents the eager behaviour. A later commit, 868df62f6f9, feeds the seeded ids through the requests.",
+      "priority": "P2",
+      "snap_id": "nv-pr23152",
+      "pr": 23152
+    },
+    {
+      "issue_id": "nv-pr23152::eager-start-event-not-recorded",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/tools/layer_wise_benchmarks/engine_runner.py",
+      "claim": "With CUDA graphs disabled, `events[0]` (the start event) is never recorded, so the event pair cannot time the eager forward.",
+      "evidence_comment_ids": [
+        4757059931
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in caae642bc9a. run_pack records events[0] right before the eager forward.",
+      "priority": "P1",
+      "snap_id": "nv-pr23152",
+      "pr": 23152
+    },
+    {
+      "issue_id": "nv-pr23152::truncation-move-order",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/tools/layer_wise_benchmarks/layer_truncation.py",
+      "claim": "Move processing inserts destinations before deleting every source, so with two MTP layers in reverse order one tensor is lost.",
+      "evidence_comment_ids": [
+        4757059944
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in caae642bc9a. All move sources are deleted before destinations are written, and `test_filter_moves_onto_another_moved_name` covers the case.",
+      "priority": "P1",
+      "snap_id": "nv-pr23152",
+      "pr": 23152
+    },
+    {
+      "issue_id": "nv-pr23152::truncate-ctx-hooks-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/tools/layer_wise_benchmarks/runner.py",
+      "claim": "There is no focused test for the temporary loading hooks in `truncate_layers_ctx`: target vs draft loading, the NoTarget retry, and restoration after an exception.",
+      "evidence_comment_ids": [
+        4757059954
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: added `test_truncate_layers_ctx_hooks` in caae642bc9a.",
+      "priority": "P2",
+      "snap_id": "nv-pr23152",
+      "pr": 23152
+    },
+    {
+      "issue_id": "nv-pr23152::dummy-load-truncation-check-fails",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/tools/layer_wise_benchmarks/runner.py",
+      "claim": "The truncation check raises on context exit for every DUMMY engine build, because DUMMY loading never hides any checkpoint tensor.",
+      "evidence_comment_ids": [
+        4757059967
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in caae642bc9a, where `truncate_layers_ctx(reads_checkpoint=...)` skips the check for DUMMY. Commit 4c188f129c6 additionally defaults the engine backend to AUTO.",
+      "priority": "P1",
+      "snap_id": "nv-pr23152",
+      "pr": 23152
+    },
+    {
+      "issue_id": "nv-pr23152::scheduled-encoder-start-worker-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/pyexecutor/py_executor_creator.py",
+      "claim": "Add a CPU test asserting that `start_worker=False` leaves the scheduled-encoder worker stopped.",
+      "evidence_comment_ids": [
+        4763705120
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "no",
+      "implementation_evidence": "Author declined: the change is one guarded call and a test would need many stubs.",
+      "priority": "P2",
+      "snap_id": "nv-pr23152",
+      "pr": 23152
+    },
+    {
+      "issue_id": "nv-pr23152::run-pack-logic-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/tools/layer_wise_benchmarks/engine_runner.py",
+      "claim": "Add a stub-based test for the event, NVTX and graph-replay logic in `run_pack` (eager, graph hit, wrong batch size, no replay).",
+      "evidence_comment_ids": [
+        4763705126
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "no",
+      "implementation_evidence": "Author declined: the graph path is exercised by `test_gpt_oss_gen_engine`, and a stub would only assert itself.",
+      "priority": "P2",
+      "snap_id": "nv-pr23152",
+      "pr": 23152
+    },
+    {
+      "issue_id": "nv-pr23152::hook-test-hand-truncates-config",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/tools/test_layer_wise_benchmarks_engine_runner.py",
+      "claim": "The hook test truncates the config by hand, so the `load_pretrained_config` and `ModelConfig.from_pretrained` hooks are never exercised.",
+      "evidence_comment_ids": [
+        4763705132
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in 08e072f3b9f. The test now stubs both loaders and goes through the hooks, checks that other checkpoints are untouched, and checks that all hooks are restored.",
+      "priority": "P2",
+      "snap_id": "nv-pr23152",
+      "pr": 23152
+    },
+    {
+      "issue_id": "nv-pr23152::kimi-checkpoint-count-check-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/modeling_v2/models/kimi_k31/kimi_k31_pro_nvfp4__sm_107__dep16/modeling.py",
+      "claim": "Add regression coverage for the changed Kimi `_check_build` checkpoint-count validation in dep16, helix8 and tep8.",
+      "evidence_comment_ids": [
+        4763783067
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "no",
+      "implementation_evidence": "Author declined: SM107 targets need a Rubin GPU and its checkpoint. The helper the check reads is covered by an existing test.",
+      "priority": "P2",
+      "snap_id": "nv-pr23152",
+      "pr": 23152
+    },
+    {
+      "issue_id": "nv-pr23152::executor-cleanup-on-failure-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/tools/layer_wise_benchmarks/engine_runner.py",
+      "claim": "Test that the built executor is shut down when the truncation-context exit fails or the type check raises.",
+      "evidence_comment_ids": [
+        4763783078
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: added `test_engine_runner_releases_the_executor_on_build_errors` in 08e072f3b9f.",
+      "priority": "P2",
+      "snap_id": "nv-pr23152",
+      "pr": 23152
+    },
+    {
+      "issue_id": "nv-pr23152::e2e-engine-test-layer-count",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/tools/test_layer_wise_benchmarks.py",
+      "claim": "`test_gpt_oss_gen_engine` checks only the exit status, so a truncation regression that builds all 36 layers would still pass.",
+      "evidence_comment_ids": [
+        4763783086
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in 08e072f3b9f. The test captures the output and asserts the 'cut to 4 layers', hidden-tensor and route-retry lines.",
+      "priority": "P2",
+      "snap_id": "nv-pr23152",
+      "pr": 23152
+    },
+    {
+      "issue_id": "nv-pr23152::engine-test-timeout-and-output",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/tools/test_layer_wise_benchmarks.py",
+      "claim": "The engine test's `subprocess.run` has no timeout and could hang CI, and the log-string assertions do not prove the built model's layer count.",
+      "evidence_comment_ids": [
+        4763941134
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: added `timeout=1800` in c41aead9a37. The log-check point was kept as is, with a stated reason.",
+      "priority": "P2",
+      "snap_id": "nv-pr23152",
+      "pr": 23152
+    },
+    {
+      "issue_id": "nv-pr23152::layer-truncation-test-cpu-mark",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tests/unittest/tools/test_layer_wise_benchmarks_layer_truncation.py",
+      "claim": "The test file lacks the module-level `cpu_only` mark, so it runs in no CI stage.",
+      "evidence_comment_ids": [
+        4763625908
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in a3b30721aea with a module-level `pytestmark = pytest.mark.cpu_only`.",
+      "priority": "P2",
+      "snap_id": "nv-pr23152",
+      "pr": 23152
+    },
+    {
+      "issue_id": "nv-pr23152::engine-runner-test-ci-registration",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tests/unittest/tools/test_layer_wise_benchmarks_engine_runner.py",
+      "claim": "Device-free tests need individual `cpu_only` marks, and the file must be added to a GPU test-db list so the fill_random finite test runs in CI.",
+      "evidence_comment_ids": [
+        4763625913
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in a3b30721aea. Device-free tests are marked `cpu_only` and the file is listed in the per-file `unittest/tools` block of `l0_a10.yml`.",
+      "priority": "P2",
+      "snap_id": "nv-pr23152",
+      "pr": 23152
+    },
+    {
+      "issue_id": "nv-pr23152::serving-model-imports-benchmark-tool",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/_torch/modeling_v2/models/kimi_k31/kimi_k31_pro_nvfp4__sm_107__tep8/modeling.py",
+      "claim": "A serving model target imports the benchmark tool package for a build check, so the dependency points the wrong way. The same applies to the dep16 and helix8 copies.",
+      "evidence_comment_ids": [
+        4763625920
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in a3b30721aea with a neutral `_checkpoint_layers` helper. Then 185c42073cd dropped `num_hidden_layers` from `_K31`, so no model file imports the tool.",
+      "priority": "P1",
+      "snap_id": "nv-pr23152",
+      "pr": 23152
+    },
+    {
+      "issue_id": "nv-pr23152::notarget-retry-logging",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/tools/layer_wise_benchmarks/runner.py",
+      "claim": "Any NoTarget is retried on the original config, which can hide legitimate refusals. The retry should log at INFO that routing fell back to the original config and why.",
+      "evidence_comment_ids": [
+        4763625928
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: done in a3b30721aea. The retry logs the refusal reason at INFO. The retry itself was kept deliberately.",
+      "priority": "P2",
+      "snap_id": "nv-pr23152",
+      "pr": 23152
+    },
+    {
+      "issue_id": "nv-pr23152::executor-not-shutdown-on-error",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/tools/layer_wise_benchmarks/runner.py",
+      "claim": "When the context exit or the `PyExecutor` type check raises in `EngineRunner.__init__`, the warmed-up executor is never shut down, which can hang MPI ranks.",
+      "evidence_comment_ids": [
+        4763625937
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in a3b30721aea. `EngineRunner.__init__` shuts the executor down before re-raising.",
+      "priority": "P1",
+      "snap_id": "nv-pr23152",
+      "pr": 23152
+    },
+    {
+      "issue_id": "nv-pr23152::private-decoder-runner-surface",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/tools/layer_wise_benchmarks/engine_runner.py",
+      "claim": "The batch builder relies on private decoder-runner internals with no CI coverage. Either expose a public entry point or add an engine-backend smoke test.",
+      "evidence_comment_ids": [
+        4763625942
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: added `test_gpt_oss_gen_engine[1]` in a3b30721aea and registered it in `l0_b200.yml`. The public API is deferred as a follow-up.",
+      "priority": "P2",
+      "snap_id": "nv-pr23152",
+      "pr": 23152
+    },
+    {
+      "issue_id": "nv-pr23152::second-pre-replay-hook-engram",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/tools/layer_wise_benchmarks/engine_runner.py",
+      "claim": "Registering a second pre-replay hook disables `fusible_engram_hook` fusion, so the benchmarked path differs from serving. Document it or avoid taking a hook slot.",
+      "evidence_comment_ids": [
+        4763625956
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: documented under Known gaps in the README in a3b30721aea.",
+      "priority": "P2",
+      "snap_id": "nv-pr23152",
+      "pr": 23152
+    },
+    {
+      "issue_id": "nv-pr23152::cuda-graph-config-override",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "examples/layer_wise_benchmarks/run.py",
+      "claim": "With `use_cuda_graph` false, an `llm_args.cuda_graph_config` mapping can still enable graphs through `merge_llm_args`, so run.py and the executor disagree.",
+      "evidence_comment_ids": [
+        4763625966
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in a3b30721aea. run.py rejects `llm_args.cuda_graph_config` when `use_cuda_graph` is false.",
+      "priority": "P1",
+      "snap_id": "nv-pr23152",
+      "pr": 23152
+    },
+    {
+      "issue_id": "nv-pr23152::log-truncated-attributes",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/tools/layer_wise_benchmarks/layer_truncation.py",
+      "claim": "The length-based layer cut can collide with unrelated attributes. Log (INFO) the names of the attributes that were cut.",
+      "evidence_comment_ids": [
+        4763625976
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: done in a3b30721aea. `truncate_config` returns the cut fields and the hook logs them at INFO.",
+      "priority": "P2",
+      "snap_id": "nv-pr23152",
+      "pr": 23152
+    },
+    {
+      "issue_id": "nv-pr23152::missing-spdx-header-yaml",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "examples/layer_wise_benchmarks/config_gen_k31_engine.yaml",
+      "claim": "The new YAML config is missing the required SPDX copyright header.",
+      "evidence_comment_ids": [
+        4763625987
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: added in a3b30721aea.",
+      "priority": "P2",
+      "snap_id": "nv-pr23152",
+      "pr": 23152
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 6874,
+    "prompt_tokens": 49316,
+    "total_tokens": 56190,
+    "completion_tokens_details": {
+      "reasoning_tokens": 731,
+      "text_tokens": 6143
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 49312,
+      "cache_creation_tokens": 49312,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 49312,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 49312,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

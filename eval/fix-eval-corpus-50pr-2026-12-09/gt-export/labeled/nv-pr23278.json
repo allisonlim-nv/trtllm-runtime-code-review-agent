@@ -1,0 +1,87 @@
+{
+  "pr": 23278,
+  "n_eligible_comments": 3,
+  "n_issues": 3,
+  "n_implemented": 3,
+  "issues": [
+    {
+      "issue_id": "nv-pr23278::kimi3-restore-b200-gb200-hang-rationale",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tests/integration/defs/accuracy/test_kimi3.py",
+      "claim": "The updated comment dropped the statement that EP16 MoE-comm bring-up hangs on 2-node B200/GB200. Since the B200/GB200 hang was not shown to be the same graph-mixing issue, the sentence should be kept. The memory gate is what keeps those parts off this test, and the comment should not imply that only KV budget is at stake.",
+      "evidence_comment_ids": [
+        4788749092,
+        4789410117
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "The author replied that B200/GB200 was not tested with this fix and that the hang rationale was restored alongside the KV-budget note in commit 26d213b984.",
+      "priority": "P2",
+      "snap_id": "nv-pr23278",
+      "pr": 23278
+    },
+    {
+      "issue_id": "nv-pr23278::kimi3-remove-validation-history-comment",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tests/integration/defs/accuracy/test_kimi3.py",
+      "claim": "The comment says \"is verified with NCCL graph mixing enabled by default\", which describes how the PR was validated. That history belongs in the PR description. The code comment should only say that [baseline] is qualified on 2-node B300 and the other modes are not.",
+      "evidence_comment_ids": [
+        4788749103,
+        4789410814
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "The author replied that the comment was updated in commit 26d213b984 to say only that [baseline] is qualified on 2-node 16-GPU B300 and [reuse]/[sa]/[dspark] are not, with no PR-validation history.",
+      "priority": "P2",
+      "snap_id": "nv-pr23278",
+      "pr": 23278
+    },
+    {
+      "issue_id": "nv-pr23278::docs-drop-nccl-mode-numbers",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "docs/source/features/disagg-serving.md",
+      "claim": "The docs say \"NCCL's default (`1`, enabled)\", which is easy to misread because the C++ side now relies on graphUsageMode defaulting to 2. The docs should drop the NCCL internal mode numbers and describe only the NCCL_GRAPH_MIXING_SUPPORT semantics: unset/1 allows mixing by default, and 0 disables mixing and is safe only if no uncaptured NCCL call or parallel graph launch can overlap an outstanding graph launch. The same change applies to docs/source/legacy/advanced/disaggregated-service.md.",
+      "evidence_comment_ids": [
+        4788749116,
+        4789411562
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "The author replied that the NCCL mode numbers were removed from both disagg-serving.md and the legacy disaggregated-service.md (including the debugging FAQ) in commit 26d213b984, leaving only the env-var semantics.",
+      "priority": "P2",
+      "snap_id": "nv-pr23278",
+      "pr": 23278
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 1049,
+    "prompt_tokens": 5820,
+    "total_tokens": 6869,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "text_tokens": 1049
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 5816,
+      "cache_creation_tokens": 5816,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 5816,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 5816,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

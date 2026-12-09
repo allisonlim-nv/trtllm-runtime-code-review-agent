@@ -1,0 +1,446 @@
+{
+  "pr": 23121,
+  "n_eligible_comments": 29,
+  "n_issues": 24,
+  "n_implemented": 23,
+  "issues": [
+    {
+      "issue_id": "nv-pr23121::dense-dwdp-unindexed-cuda-ordinal",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/modules/dwdp/dense/setup.py",
+      "claim": "For an unindexed CUDA device, the dense DWDP runtime is registered under ordinal None. Device-filtered reports then skip it, and dense shard bytes vanish from the memory report.",
+      "evidence_comment_ids": [
+        4771614255
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Fixed in 7f8f64c406'. It resolves torch.cuda.current_device() when device.index is None before register_component.",
+      "priority": "P1",
+      "snap_id": "nv-pr23121",
+      "pr": 23121
+    },
+    {
+      "issue_id": "nv-pr23121::deepep-stale-monitor-record",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/moe/fused_moe/deep_ep_utils.py",
+      "claim": "If the replacement Buffer allocation fails, the old _monitor_record stays, so DeepEpProvider keeps reporting stale bytes. The record must be cleared before reallocation in both reserve methods.",
+      "evidence_comment_ids": [
+        4771614291
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 7f8f64c406. _monitor_record is set to None after buffer = None in both reserve() methods, with a regression assertion added.",
+      "priority": "P1",
+      "snap_id": "nv-pr23121",
+      "pr": 23121
+    },
+    {
+      "issue_id": "nv-pr23121::test-teardown-provider-owner",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/memory/test_memory_monitor_providers.py",
+      "claim": "The teardown test registers KvCacheProviderV2 with owner None, because current_executor() is None after end_executor(second). The test therefore does not exercise removal of first's providers. It should register inside building_executor(first) and assert removal after teardown.",
+      "evidence_comment_ids": [
+        4771614301
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 7f8f64c406. The provider is registered inside building_executor(first) and asserted removed after end_executor(first).",
+      "priority": "P2",
+      "snap_id": "nv-pr23121",
+      "pr": 23121
+    },
+    {
+      "issue_id": "nv-pr23121::test-disarm-wait-no-timeout",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/memory/test_memory_monitor_providers.py",
+      "claim": "The disarm wait loop never sets its deadline, so the test can hang if teardown fails. Cleanup must run in finally.",
+      "evidence_comment_ids": [
+        4771614312
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 7f8f64c406. It now uses a bounded time.monotonic()+5.0 deadline inside try/finally.",
+      "priority": "P2",
+      "snap_id": "nv-pr23121",
+      "pr": 23121
+    },
+    {
+      "issue_id": "nv-pr23121::test-dense-unindexed-cuda-fallback",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/modules/dwdp/dense/setup.py",
+      "claim": "No test covers the unindexed CUDA device fallback to the current ordinal in _DenseSetup._allocate. Tests are needed for an unindexed device (stub current_device) and an explicit cuda:0.",
+      "evidence_comment_ids": [
+        4773195922
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Added in 3f6e280ef6. Tests run _DenseSetup._allocate with cuda (current_device stubbed to 1) and cuda:0, asserting ordinals 1 and 0.",
+      "priority": "P2",
+      "snap_id": "nv-pr23121",
+      "pr": 23121
+    },
+    {
+      "issue_id": "nv-pr23121::test-lowlatency-deepep-failure-reset",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/moe/fused_moe/deep_ep_utils.py",
+      "claim": "There is no regression test for the failed-growth path of VariableLengthLowLatencyBuffer.reserve. A regression there could leave stale RDMA byte counts in reports.",
+      "evidence_comment_ids": [
+        4773195928
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Added in 3f6e280ef6. The test reserves successfully, then fails a larger growth with RuntimeError and asserts deep_ep.collect() == [].",
+      "priority": "P2",
+      "snap_id": "nv-pr23121",
+      "pr": 23121
+    },
+    {
+      "issue_id": "nv-pr23121::test-inflight-component-visibility",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/memory/test_memory_monitor_providers.py",
+      "claim": "The in-flight OOM report test checks only the KV cache, so it would pass even if component groups were removed before the report finishes. It should keep a nonzero component alive and assert it appears in collected_in_report.",
+      "evidence_comment_ids": [
+        4774489946
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Added in 92a547b8c0. A live 16 MiB DwdpDenseWeightsProvider is kept under first and asserted in collected_in_report.",
+      "priority": "P2",
+      "snap_id": "nv-pr23121",
+      "pr": 23121
+    },
+    {
+      "issue_id": "nv-pr23121::current-executor-overwritten-by-unmonitored",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/memory/monitor/providers/__init__.py",
+      "claim": "An unmonitored second executor overwrites or resets _current_executor. This drops the monitored executor's runtime registrations or attaches them to owner=None, and leaks past end_executor(first). Process-global state is wrong, and it breaks across threads.",
+      "evidence_comment_ids": [
+        4779021008,
+        4779475618
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "eb7fa335a7 restores _current_executor to _monitored. af2341addb replaces the global with _monitored plus a thread-local unmonitored token.",
+      "priority": "P1",
+      "snap_id": "nv-pr23121",
+      "pr": 23121
+    },
+    {
+      "issue_id": "nv-pr23121::registrations-during-ending-window",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/memory/monitor/providers/__init__.py",
+      "claim": "While end_executor joins the OOM report thread with the lock released, concurrent registrations can land under owner=None. The token must be marked as ending until the final lock block.",
+      "evidence_comment_ids": [
+        4779021015
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in eb7fa335a7. _ending_executors is added, and registrations for ending tokens are dropped instead of attaching to owner=None.",
+      "priority": "P1",
+      "snap_id": "nv-pr23121",
+      "pr": 23121
+    },
+    {
+      "issue_id": "nv-pr23121::prune-empty-component-groups",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/memory/monitor/providers/__init__.py",
+      "claim": "Empty ComponentProvider groups, including owner=None standalone ones, accumulate in _registered for the life of the process and need to be pruned.",
+      "evidence_comment_ids": [
+        4779021023
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in eb7fa335a7. _prune_empty_component_groups() is called from register_component, unregister_providers_of and default_providers.",
+      "priority": "P2",
+      "snap_id": "nv-pr23121",
+      "pr": 23121
+    },
+    {
+      "issue_id": "nv-pr23121::symm-mem-register-after-rendezvous",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/distributed/symm_mem_allreduce.py",
+      "claim": "SymmMemProvider is registered before rendezvous and the multimem checks succeed, and the code uses device.index instead of buffer.device.index. Also, an exception during registration leaves disabled=False with buffer=None, which crashes forward().",
+      "evidence_comment_ids": [
+        4779021031,
+        4779475596
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "eb7fa335a7 moves registration after the checks, clears the buffer on failure paths, and uses buffer.device.index. af2341addb moves disabled=False after registration and resets disabled=True in the except block.",
+      "priority": "P1",
+      "snap_id": "nv-pr23121",
+      "pr": 23121
+    },
+    {
+      "issue_id": "nv-pr23121::explicit-unregister-on-release",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/modules/dwdp/page_pool.py",
+      "claim": "The release() methods (PagePool, DWDPWeightManager, DenseDWDP, megamoe scratch) should call unregister_providers_of on teardown. Otherwise the PR description should be updated to match.",
+      "evidence_comment_ids": [
+        4779021038,
+        4779475645
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "no",
+      "implementation_evidence": "The author declined to add explicit unregistration. They said teardown intentionally relies on zero-byte filtering, weakref GC and empty-group pruning, and only updated the PR description.",
+      "priority": "P2",
+      "snap_id": "nv-pr23121",
+      "pr": 23121
+    },
+    {
+      "issue_id": "nv-pr23121::megamoe-cache-reregistration",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/moe/custom_ops/cute_dsl_megamoe_custom_op.py",
+      "claim": "Process-cached MegaMoE symmetric buffers outlive end_executor. A second monitored executor misses them unless they are re-registered on cache hits and after rendezvous. Tests for this path are also missing.",
+      "evidence_comment_ids": [
+        4779021049,
+        4780402151
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "eb7fa335a7 registers after rendezvous and re-registers on cache hits. 76efa80857 adds reregister_megamoe_symm_caches() called from begin_executor, plus tests.",
+      "priority": "P1",
+      "snap_id": "nv-pr23121",
+      "pr": 23121
+    },
+    {
+      "issue_id": "nv-pr23121::deepep-reregister-record-on-reuse",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/moe/fused_moe/deep_ep_utils.py",
+      "claim": "reserve() should re-register an existing _monitor_record when a live buffer with sufficient capacity is reused. _monitor_record should also be initialized to None in both __init__ methods.",
+      "evidence_comment_ids": [
+        4779021057
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in eb7fa335a7. _monitor_record is initialized in both __init__ methods, and register_component is moved outside the reallocation if.",
+      "priority": "P2",
+      "snap_id": "nv-pr23121",
+      "pr": 23121
+    },
+    {
+      "issue_id": "nv-pr23121::register-component-typeerror",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/memory/monitor/providers/__init__.py",
+      "claim": "register_component should catch TypeError from provider.add or group.add for non-weakrefable components and log a warning, so allocation is not aborted.",
+      "evidence_comment_ids": [
+        4779475604
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in af2341addb. TypeError is caught and a warning is logged.",
+      "priority": "P2",
+      "snap_id": "nv-pr23121",
+      "pr": 23121
+    },
+    {
+      "issue_id": "nv-pr23121::provider-type-exact-match",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/memory/monitor/providers/__init__.py",
+      "claim": "Using isinstance for the group lookup lets a parent ComponentProvider merge into a subclass's group. The lookup should use type(provider) is provider_type.",
+      "evidence_comment_ids": [
+        4779475610
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in af2341addb. The lookup now uses type(provider) is provider_type.",
+      "priority": "P2",
+      "snap_id": "nv-pr23121",
+      "pr": 23121
+    },
+    {
+      "issue_id": "nv-pr23121::concurrent-end-executor-wait-and-finally",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/memory/monitor/providers/__init__.py",
+      "claim": "A concurrent end_executor(token) returns early while teardown is still in progress, and it should wait on a per-token Event. The final cleanup and done.set() must also run in an inner finally so an exception cannot deadlock waiters.",
+      "evidence_comment_ids": [
+        4779475629,
+        4780402138
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "af2341addb maps ending tokens to a threading.Event that concurrent callers wait on. 76efa80857 runs cleanup and done.set() in an inner finally.",
+      "priority": "P1",
+      "snap_id": "nv-pr23121",
+      "pr": 23121
+    },
+    {
+      "issue_id": "nv-pr23121::symm-mem-dedup-max",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/memory/monitor/providers/comm.py",
+      "claim": "Deduplicating by data_ptr must take the max size, so a smaller view at offset 0 cannot overwrite the full buffer's size.",
+      "evidence_comment_ids": [
+        4779475636
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in af2341addb. It now uses buffers[ptr] = max(buffers.get(ptr, 0), size), with a test using a smaller slice view.",
+      "priority": "P2",
+      "snap_id": "nv-pr23121",
+      "pr": 23121
+    },
+    {
+      "issue_id": "nv-pr23121::deepep-provider-collect-simplify",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/memory/monitor/providers/misc.py",
+      "claim": "DeepEpProvider.collect should read the record's int fields directly and return [] when the total is zero, matching the other component providers.",
+      "evidence_comment_ids": [
+        4779475641
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in af2341addb. It sums num_nvl_bytes + num_rdma_bytes directly and returns [] when total <= 0.",
+      "priority": "P2",
+      "snap_id": "nv-pr23121",
+      "pr": 23121
+    },
+    {
+      "issue_id": "nv-pr23121::optional-annotation-style",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/moe/fused_moe/deep_ep_utils.py",
+      "claim": "Use `_DeepEpSizeRecord | None` instead of Optional[...] per CODING_GUIDELINES.",
+      "evidence_comment_ids": [
+        4779475657
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in af2341addb. Both annotations now use `_DeepEpSizeRecord | None`.",
+      "priority": "P2",
+      "snap_id": "nv-pr23121",
+      "pr": 23121
+    },
+    {
+      "issue_id": "nv-pr23121::building-token-guard-ended-generation",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/memory/monitor/providers/__init__.py",
+      "claim": "current_executor reads _building.get() without checking that the token is not ended and matches the current generation. An ended or pre-reset token can then make unmonitored_executor_current() silently drop registrations.",
+      "evidence_comment_ids": [
+        4780402132
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 76efa80857. It checks not building._ended and building._gen == _generation under _registry_lock, with regression coverage.",
+      "priority": "P2",
+      "snap_id": "nv-pr23121",
+      "pr": 23121
+    },
+    {
+      "issue_id": "nv-pr23121::pagepool-provider-snapshot-aggregate",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/memory/monitor/providers/misc.py",
+      "claim": "DwdpPagePoolProvider reads pool held bytes non-atomically, which races with PagePool.release(). It should use a single snapshot and aggregate multiple pools into one Entry.",
+      "evidence_comment_ids": [
+        4780402141
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 76efa80857. PagePool.held_bytes() reads a single snapshot, and collect() aggregates all pools into one Entry.",
+      "priority": "P2",
+      "snap_id": "nv-pr23121",
+      "pr": 23121
+    },
+    {
+      "issue_id": "nv-pr23121::dense-register-store-early",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/modules/dwdp/dense/setup.py",
+      "claim": "The store should be registered right after store.allocate(), not self._runtime after DenseDWDP(...). That way an OOM in the later steps still attributes the allocated fabric store bytes.",
+      "evidence_comment_ids": [
+        4780402149
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 76efa80857. store is registered right after store.allocate(), and the regression test fails inside DenseDWDP and verifies the registration.",
+      "priority": "P2",
+      "snap_id": "nv-pr23121",
+      "pr": 23121
+    },
+    {
+      "issue_id": "nv-pr23121::restore-postdrop-pagepool-assertion",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tests/unittest/_torch/modules/dwdp/test_page_pool_statistics.py",
+      "claim": "The post-drop assertion that failed-release bytes stay visible via collect_all(device_index=0) after the pool is dropped was removed. It should be restored to keep covering that lifecycle path.",
+      "evidence_comment_ids": [
+        4780402156
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 76efa80857. The post-drop assertion is restored in test_monitor_reports_held_pages_and_lists_failed_releases_apart.",
+      "priority": "P2",
+      "snap_id": "nv-pr23121",
+      "pr": 23121
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 7166,
+    "prompt_tokens": 49570,
+    "total_tokens": 56736,
+    "completion_tokens_details": {
+      "reasoning_tokens": 953,
+      "text_tokens": 6213
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 49566,
+      "cache_creation_tokens": 49566,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 49566,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 49566,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

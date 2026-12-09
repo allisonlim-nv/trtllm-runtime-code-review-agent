@@ -1,0 +1,123 @@
+{
+  "pr": 23474,
+  "n_eligible_comments": 5,
+  "n_issues": 5,
+  "n_implemented": 5,
+  "issues": [
+    {
+      "issue_id": "nv-pr23474::guide-scope-none-claim-csa2-tile-exception",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/attention/ATTENTION_DEVELOPER_GUIDE.md",
+      "claim": "The guide's claim that eager workspace references are None should be scoped to metadata initialized as CUDA-graph metadata. CSA2 query tiles alias `workspace` to `cuda_graph_workspace` before capture and keep both references when `is_cuda_graph` is true, because the CSA2 backend reads `workspace.numel()` during capture. The doc must not suggest the tile workspace is cleared.",
+      "evidence_comment_ids": [
+        4824208803,
+        4825461352
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "The author replied that this was updated in ed49e0b136, scoping the None note in \u00a73.1 and documenting the CSA2 query-tile exception. CodeRabbit marked it 'Addressed in commit ed49e0b'. The commit list also has 9254e9f70d 'Note CSA2 tile exception in attention guide'.",
+      "priority": "P2",
+      "snap_id": "nv-pr23474",
+      "pr": 23474
+    },
+    {
+      "issue_id": "nv-pr23474::test-effective-workspace-logging-with-none-workspace",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/attention/backends/utils.py",
+      "claim": "The existing failure-logging test supplies only `workspace`, so it would still pass if the logger stopped reporting the graph workspace. A test is needed with `workspace=None` and a nonempty `effective_workspace`, asserting that the size and dtype appear in the log.",
+      "evidence_comment_ids": [
+        4824208822,
+        4825461829
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "The author replied 'Added in ed49e0b136': `test_failure_context_reports_shapes_and_window` now covers a workspace=None plus nonempty effective_workspace case and asserts workspace_numel and workspace_dtype are logged. CodeRabbit marked it 'Addressed in the latest update'.",
+      "priority": "P2",
+      "snap_id": "nv-pr23474",
+      "pr": 23474
+    },
+    {
+      "issue_id": "nv-pr23474::test-effective-workspace-precedence-both-set",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/attention/test_attention_failure_logging.py",
+      "claim": "The logging test would pass even if the logger checked `workspace` before `effective_workspace`. Encoder graph metadata can retain both fields after switching `is_cuda_graph`. A case is needed with both fields non-None and distinct sizes, asserting that the effective size is logged.",
+      "evidence_comment_ids": [
+        4825558013,
+        4827008616
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "The author replied that this was updated in 36e2cdf0d8: a case with workspace (1024 int8) and effective_workspace (2048 uint8) asserts that effective_workspace takes precedence. CodeRabbit marked it 'Addressed in commit 36e2cdf'. The commit list also has bde888ddb7 'Test effective_workspace precedence when both workspace fields are set'.",
+      "priority": "P2",
+      "snap_id": "nv-pr23474",
+      "pr": 23474
+    },
+    {
+      "issue_id": "nv-pr23474::eager-workspace-reclamation-test-context-plan-ld-workspaces",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tests/unittest/_torch/pyexecutor/test_eager_workspace_engine.py",
+      "claim": "The reclamation test should attach `eager_md.workspace` to the sentinel `context_plan`, for example `SimpleNamespace(workspace=eager_md.workspace)`. It should also check weakref collection on the eager `locality_domain_workspaces` tensors after the eager reference is dropped, so the test fails if either `context_plan` or `locality_domain_workspaces` stays pinned.",
+      "evidence_comment_ids": [
+        4836194536,
+        4836719976
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "The author replied 'Updated in b91e128e28': eager_md.workspace is attached to eager_md.context_plan via SimpleNamespace, and weakref collection checks on the eager locality_domain_workspaces tensors were added. The commit list has b91e128e28.",
+      "priority": "P2",
+      "snap_id": "nv-pr23474",
+      "pr": 23474
+    },
+    {
+      "issue_id": "nv-pr23474::log-context-hasattr-effective-workspace-branch",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/attention/backends/utils.py",
+      "claim": "`log_attention_failure_context` should branch on `hasattr(metadata, \"effective_workspace\")` before falling back to `getattr(metadata, \"workspace\", None)`. Otherwise metadata whose `effective_workspace` is explicitly None would log an inactive eager `workspace` tensor.",
+      "evidence_comment_ids": [
+        4836194560,
+        4836720132
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "The author replied 'Updated in b91e128e28': the code now branches on hasattr(metadata, \"effective_workspace\") before falling back to workspace, and a unit test asserts an explicit effective_workspace=None does not log an inactive workspace. The commit list has b91e128e28 'Branch on hasattr(effective_workspace)...'.",
+      "priority": "P1",
+      "snap_id": "nv-pr23474",
+      "pr": 23474
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 1894,
+    "prompt_tokens": 11981,
+    "total_tokens": 13875,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "text_tokens": 1894
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 11977,
+      "cache_creation_tokens": 11977,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 11977,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 11977,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

@@ -1,0 +1,336 @@
+{
+  "pr": 22847,
+  "n_eligible_comments": 17,
+  "n_issues": 17,
+  "n_implemented": 11,
+  "issues": [
+    {
+      "issue_id": "nv-pr22847::decode-bound-ignores-max-seq-len",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/models/modeling_qwen2vl.py",
+      "claim": "The decode-position check bounds generation by max_position_embeddings - prompt_length and ignores the configured max_seq_len. Valid requests with a large max_tokens can be rejected even though the executor would stop earlier.",
+      "evidence_comment_ids": [
+        4679405860
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "unclear",
+      "implementation_evidence": "No direct reply on this thread. The check later moved to admission in f8ecd184 (cap_mrope_decode_tokens, run after _deduce_max_tokens), and the Qwen decode cap was then removed in cffa30ea. Nothing shows the max_seq_len clamping was addressed.",
+      "priority": "P2",
+      "snap_id": "nv-pr22847",
+      "pr": 22847
+    },
+    {
+      "issue_id": "nv-pr22847::normalize-none-metadata-before-hashing",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/inputs/registry.py",
+      "claim": "A Qwen3 video item with fps=None passes model validation, but the original metadata containing None is then hashed. The canonical serializer rejects None with ValueError, so absent optional fields must be dropped before hashing.",
+      "evidence_comment_ids": [
+        4679405869,
+        4681944216
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Fixed in 47b34b665f2.' That SHA is not in the commit list.",
+      "priority": "P2",
+      "snap_id": "nv-pr22847",
+      "pr": 22847
+    },
+    {
+      "issue_id": "nv-pr22847::replay-test-must-reuse-video-kv",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/multimodal/test_mm_encoder_standalone.py",
+      "claim": "The replay test asserts only second.cached_tokens > 0. That passes if only a leading text block is reused, so it should compare against the first video-token position.",
+      "evidence_comment_ids": [
+        4679405878
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "unclear",
+      "implementation_evidence": "No author reply or identifiable commit addresses this comment.",
+      "priority": "P2",
+      "snap_id": "nv-pr22847",
+      "pr": 22847
+    },
+    {
+      "issue_id": "nv-pr22847::assert-expanded-prompt-in-disagg-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/multimodal/test_qwen3vl_disagg_prompt.py",
+      "claim": "The fixed Mock tokenizer return value makes the final assertion independent of placeholder expansion. The test should check the prompt string passed to the tokenizer for the expected pad runs.",
+      "evidence_comment_ids": [
+        4685769646,
+        4685948604
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Fixed in 7cf751f880d.', matching commit 7cf751f8 ('Assert the expanded Qwen-VL prompt in the disagg\u2026').",
+      "priority": "P2",
+      "snap_id": "nv-pr22847",
+      "pr": 22847
+    },
+    {
+      "issue_id": "nv-pr22847::document-qwen3vl-embedding-width",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/inputs/external_embeddings.py",
+      "claim": "The docs describe the embedding width as [rows, hidden]. For Qwen3-VL with deepstack the width is hidden_size*(1+deepstack levels), so the model-specific width must be documented.",
+      "evidence_comment_ids": [
+        4687572172,
+        4687654588
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Fixed in c121743601f.', matching commit c1217436 ('Name the attached embedding row width per model').",
+      "priority": "P2",
+      "snap_id": "nv-pr22847",
+      "pr": 22847
+    },
+    {
+      "issue_id": "nv-pr22847::nvfp4-admission-tests-for-embedding-rejection",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/modeling_v2/models/qwen4_exp/qwen3_8_flash_next_nvfp4__sm_10x__default/vision.py",
+      "claim": "The nvfp4 validate_request rejects non-None multimodal_embedding, but the nvfp4 test_vision.py has no admission tests for that rule.",
+      "evidence_comment_ids": [
+        4709003242,
+        4747082988
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Fixed in c9243b6a92f.', which is in the commit list.",
+      "priority": "P2",
+      "snap_id": "nv-pr22847",
+      "pr": 22847
+    },
+    {
+      "issue_id": "nv-pr22847::deterministic-child-mrope-delta-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/multimodal/test_qwen_vl_mrope_delta_cuda.py",
+      "claim": "The child mRoPE delta regression test depends on a fixed sleep and could pass with the old private-stream read. It should wrap _mrope_delta and fail if it receives the child's tensor.",
+      "evidence_comment_ids": [
+        4713790320,
+        4747083279
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Fixed in c9243b6a92f.', matching commit c9243b6a ('Check the child mRoPE delta read directly\u2026').",
+      "priority": "P2",
+      "snap_id": "nv-pr22847",
+      "pr": 22847
+    },
+    {
+      "issue_id": "nv-pr22847::generation-only-max-tokens-1-rejected",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/models/modeling_qwen2vl.py",
+      "claim": "A generation-only request with max_new_tokens=1 is rejected when budget<=1, although the executor can finish it from the handed-off first token without another forward.",
+      "evidence_comment_ids": [
+        4746966713
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "no",
+      "implementation_evidence": "Author declined: keeping budget<=1, because KV-connector and beam-search paths still forward the imported first token past the table, and the model hook cannot see the executor connector.",
+      "priority": "P2",
+      "snap_id": "nv-pr22847",
+      "pr": 22847
+    },
+    {
+      "issue_id": "nv-pr22847::none-embedding-must-reach-pixel-validation",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/modeling_v2/models/qwen4_exp/qwen3_8_flash_next_nvfp4__sm_10x__default/test_vision.py",
+      "claim": "The valid-image test would still pass if admission returned early on a None embedding. A test with a None embedding and malformed pixels is needed to show pixel validation still runs.",
+      "evidence_comment_ids": [
+        4747126982,
+        4747253973
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Fixed in 04dedfb3a9b.', matching commit 04dedfb3 ('Check that a None embedding still gets pixel val\u2026').",
+      "priority": "P2",
+      "snap_id": "nv-pr22847",
+      "pr": 22847
+    },
+    {
+      "issue_id": "nv-pr22847::reject-trailing-vision-start",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/models/modeling_qwen2vl.py",
+      "claim": "A framed video followed by a standalone <|vision_start|> passes the placeholder checks, then the mRoPE traversal reads past the token array and raises IndexError. The tokenized vision framing should be validated first.",
+      "evidence_comment_ids": [
+        4749585353,
+        4749753338
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Fixed in a576bbdfb71.', matching commit a576bbdf ('Reject attached prompts ending with a vision start').",
+      "priority": "P2",
+      "snap_id": "nv-pr22847",
+      "pr": 22847
+    },
+    {
+      "issue_id": "nv-pr22847::qwen25-temporal-index-hf-truncation",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/models/modeling_qwen2vl.py",
+      "claim": "_build_temporal_block multiplies a fractional second_per_grid_t directly by tokens_per_second, but Hugging Face truncates it to an integer first. Fractional intervals therefore give different temporal positions from Hugging Face.",
+      "evidence_comment_ids": [
+        4749585359,
+        4749753635
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "no",
+      "implementation_evidence": "Author agreed with the mismatch but deferred it to a separate fix on main. The builder is shared with the raw-video path and needs its own accuracy check.",
+      "priority": "P1",
+      "snap_id": "nv-pr22847",
+      "pr": 22847
+    },
+    {
+      "issue_id": "nv-pr22847::qwen35-video-attachment-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/models/modeling_qwen3vl.py",
+      "claim": "No test attaches a Qwen3.5 video, so a regression in Qwen3.5's own mRoPE alias normalization path would go unnoticed.",
+      "evidence_comment_ids": [
+        4749585366,
+        4749753894
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "no",
+      "implementation_evidence": "Author declined: Qwen3.5 reuses Qwen3VLInputProcessorBase, which the Qwen3-VL video tests already cover, and the alias normalization builds no position ids.",
+      "priority": "P2",
+      "snap_id": "nv-pr22847",
+      "pr": 22847
+    },
+    {
+      "issue_id": "nv-pr22847::unset-max-tokens-test-not-exercising-worker",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/multimodal/test_qwen_vl_external_embeddings.py",
+      "claim": "test_qwen2_5_video_without_max_tokens_is_capped_not_rejected builds the admitted request with a hard-coded literal and runs no worker code. A worker change or a drifting default could go unnoticed.",
+      "evidence_comment_ids": [
+        4749585373,
+        4749754104
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Fixed in a576bbdfb71.': the test is renamed to describe an admission-only check and the limit is computed from a named max_seq_len like the worker does.",
+      "priority": "P2",
+      "snap_id": "nv-pr22847",
+      "pr": 22847
+    },
+    {
+      "issue_id": "nv-pr22847::tensor-timestamp-full-sequence-assert",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/multimodal/test_qwen_vl_external_embeddings.py",
+      "claim": "The tensor timestamp tests would still pass if normalization repeated the first timestamp. They should compare the full token sequence so the second marker and its position are checked.",
+      "evidence_comment_ids": [
+        4749585380,
+        4749754368
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Fixed in a576bbdfb71.'",
+      "priority": "P2",
+      "snap_id": "nv-pr22847",
+      "pr": 22847
+    },
+    {
+      "issue_id": "nv-pr22847::prompt-positions-past-rotary-table",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/models/modeling_qwen2vl.py",
+      "claim": "A large attached Qwen2.5-VL second_per_grid_ts can push mRoPE prompt positions at or past max_position_embeddings. This reaches the unchecked rotary-table lookup in prefill and can cause an index error or a device-side assert.",
+      "evidence_comment_ids": [
+        4778944832,
+        4792153110
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Fixed in 533374a41c2' (commit 533374a4, 'Reject Qwen-VL prompt positions past the engine's\u2026'). The check was placed at admission in validate_request rather than in get_mrope_config.",
+      "priority": "P1",
+      "snap_id": "nv-pr22847",
+      "pr": 22847
+    },
+    {
+      "issue_id": "nv-pr22847::decode-positions-past-rotary-table",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/models/modeling_qwen2vl.py",
+      "claim": "Admission bounds only prompt mRoPE positions. Decode positions, including speculative draft lookahead and generation-only requests, can still exceed the rotary table, so admission should reject or cap max_new_tokens.",
+      "evidence_comment_ids": [
+        4781956968,
+        4792155537
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "no",
+      "implementation_evidence": "Author deferred decode-range handling to #22831's shared validate_mrope_positions. This PR rejects only prompt positions, so decode behavior stays as on main for raw video.",
+      "priority": "P1",
+      "snap_id": "nv-pr22847",
+      "pr": 22847
+    },
+    {
+      "issue_id": "nv-pr22847::reject-non-finite-timestamps",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/models/modeling_qwen3vl.py",
+      "claim": "Timestamps resolved from fps and frames_indices are only checked for negativity. An overflow to infinity passes and inserts '<inf seconds>' into the prompt, so math.isfinite must be checked as well.",
+      "evidence_comment_ids": [
+        4781956993,
+        4792155959
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Fixed in f8236d52cfc', matching commit f8236d52 ('Reject Qwen3-VL timestamps that overflow from fps'). _INVALID_QWEN3 now covers an overflowing midpoint.",
+      "priority": "P2",
+      "snap_id": "nv-pr22847",
+      "pr": 22847
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 5556,
+    "prompt_tokens": 49464,
+    "total_tokens": 55020,
+    "completion_tokens_details": {
+      "reasoning_tokens": 885,
+      "text_tokens": 4671
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 49460,
+      "cache_creation_tokens": 49460,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 49460,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 49460,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

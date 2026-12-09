@@ -1,0 +1,63 @@
+--- a/tensorrt_llm/inputs/external_embeddings.py
++++ b/tensorrt_llm/inputs/external_embeddings.py
+@@ -125,6 +125,10 @@ def _parse_item(modality: str, index: int, entry: Any) -> ExternalEmbeddingItem:
+         raise ValueError(f"{name} has unknown keys {sorted(unknown)}")
+     if "mm_embeddings" not in entry:
+         raise ValueError(f"{name} is missing 'mm_embeddings'")
++    # The cache key hashes the metadata as passed, and None has no hash.
++    absent = sorted(key for key, value in entry.items() if value is None)
++    if absent:
++        raise ValueError(f"{name}: omit {absent} instead of passing None")
+     grid_key = f"{modality}_grid_thw"
+     other_grid_key = "video_grid_thw" if modality == "image" else "image_grid_thw"
+     if other_grid_key in entry:
+@@ -135,15 +139,15 @@ def _parse_item(modality: str, index: int, entry: Any) -> ExternalEmbeddingItem:
+                 raise ValueError(f"{name}: '{key}' only applies to video")
+ 
+     grid = None
+-    if entry.get(grid_key) is not None:
++    if grid_key in entry:
+         grid = _as_int_tuple(entry[grid_key], grid_key)
+         if len(grid) != 3:
+             raise ValueError(f"{name}: {grid_key} must have 3 entries (t, h, w), got {grid}")
+         if any(dim <= 0 for dim in grid):
+             raise ValueError(f"{name}: {grid_key} entries must be positive, got {grid}")
+ 
+     def optional(key: str, convert: Callable[[Any, str], Any]) -> Any:
+-        return convert(entry[key], key) if entry.get(key) is not None else None
++        return convert(entry[key], key) if key in entry else None
+ 
+     return ExternalEmbeddingItem(
+         modality,
+--- a/tests/unittest/_torch/multimodal/test_mm_encoder_standalone.py
++++ b/tests/unittest/_torch/multimodal/test_mm_encoder_standalone.py
+@@ -1248,12 +1248,12 @@ def test_external_video_embeddings_chunked_prefill_and_reuse(
+     untied = _greedy_tokens_before_first_tie(reference.outputs[0])
+     assert len(untied) >= 4
+     assert first.outputs[0].token_ids[:len(untied)] == untied
+-    assert second.cached_tokens > 0
+-    assert second.outputs[0].token_ids[:len(untied)] == untied
+-
+     # KV before the first embedding slot does not depend on the video.
+     text_prefix = reference.prompt_token_ids.index(
+         llm.input_processor.config.video_token_id)
++    # The replay reuses KV past the text before the video.
++    assert second.cached_tokens > text_prefix
++    assert second.outputs[0].token_ids[:len(untied)] == untied
+     item = external["multi_modal_embeddings"]["video"][0]
+     changed_content = copy.deepcopy(external)
+     changed_content["multi_modal_embeddings"]["video"][0]["mm_embeddings"] = (
+--- a/tests/unittest/_torch/multimodal/test_qwen_vl_external_embeddings.py
++++ b/tests/unittest/_torch/multimodal/test_qwen_vl_external_embeddings.py
+@@ -353,6 +353,11 @@ def test_qwen2_5_bare_video_placeholder_is_rejected():
+             "needs image placeholders framed",
+         ),
+         ({"image": None}, "<|image_pad|>", "must be a list"),
++        (
++            {"video": [_video(1, 2, 2, timestamps=[0.0], fps=None)]},
++            "<|video_pad|>",
++            r"omit \['fps'\] instead of passing None",
++        ),
+         ({"image": [torch.ones(4, _HIDDEN, dtype=torch.int32)]}, "<|image_pad|>", "floating"),
+         ({"audio": [torch.ones(4, _HIDDEN)]}, "<|image_pad|>", "Unsupported modalities"),
+         (

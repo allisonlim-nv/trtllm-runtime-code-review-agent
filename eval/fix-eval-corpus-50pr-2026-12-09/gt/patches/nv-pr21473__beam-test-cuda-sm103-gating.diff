@@ -1,0 +1,21 @@
+--- a/tests/unittest/_torch/modeling_v2/models/beam/_components/dense_block/test_dense_block.py
++++ b/tests/unittest/_torch/modeling_v2/models/beam/_components/dense_block/test_dense_block.py
+@@ -44,6 +44,9 @@
+ import pytest
+ import torch
+ 
++if not torch.cuda.is_available() or torch.cuda.get_device_capability() != (10, 3):
++    pytest.skip("Beam component tests require a CUDA device with sm_103", allow_module_level=True)
++
+ __extra_import_path__ = [".", "../..", "../../../.."]
+ 
+ import _beam_component_support as support  # noqa: E402
+@@ -176,8 +179,6 @@
+     swiglu_fp32,
+ )
+ 
+-assert torch.cuda.is_available(), "the Beam dense block requires a CUDA device"
+-
+ 
+ def block_config(**overrides) -> types.SimpleNamespace:
+     fields = dict(BLOCK_CONFIG)

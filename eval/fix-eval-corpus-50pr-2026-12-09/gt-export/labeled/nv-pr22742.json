@@ -1,0 +1,118 @@
+{
+  "pr": 22742,
+  "n_eligible_comments": 6,
+  "n_issues": 6,
+  "n_qualifying": 0,
+  "issues": [
+    {
+      "issue_id": "nv-pr22742::replay-fallback-test-postprocessor-order",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/pyexecutor/engine/runners/decoder/runner.py",
+      "claim": "test_encoder_replay_with_context_logits mocks _execute_logit_post_processors and cannot detect reordering of post-processing vs. replay-row normalization; extend with a recording post-processor.",
+      "evidence_comment_ids": [
+        4654746344
+      ],
+      "kind": "false",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied that the follow-up test uses a real per-request processor, checks the normalized row it receives, and verifies stored logits remain raw.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22742",
+      "pr": 22742
+    },
+    {
+      "issue_id": "nv-pr22742::pyresult-pending-copy-test-coverage",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/pyexecutor/llm_request.py",
+      "claim": "No test covers pending CUDA-to-host context logits copies (event recording and waits in context_logits, get_diff, snapshot, drop_context_logits); add a focused PyResult test.",
+      "evidence_comment_ids": [
+        4654801234
+      ],
+      "kind": "false",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author added test_pending_context_logits_host_copy, parameterized over the four entrypoints, in commit 5636704 per reply.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22742",
+      "pr": 22742
+    },
+    {
+      "issue_id": "nv-pr22742::store-full-logits-docstring-shapes",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/pyexecutor/context_logits_plan.py",
+      "claim": "store_full_logits needs Args/Returns docs with shapes ([physical_rows, vocab] in, [num_contexts + tail_rows, vocab] out).",
+      "evidence_comment_ids": [
+        4677817278
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied that input/output shapes and pre-post-processing capture were documented; docs commit 3a0a7af.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22742",
+      "pr": 22742
+    },
+    {
+      "issue_id": "nv-pr22742::plan-class-docstring-project-in-forward",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/pyexecutor/context_logits_plan.py",
+      "claim": "Class docstring should have an Args section documenting project_in_forward (False means only full-row normalization around replay rows).",
+      "evidence_comment_ids": [
+        4677817286
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied that batch and project_in_forward args were added to the class docstring.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22742",
+      "pr": 22742
+    },
+    {
+      "issue_id": "nv-pr22742::append-context-logits-retain-owned-docstring",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/pyexecutor/llm_request.py",
+      "claim": "Document retain_owned in an append_context_logits docstring, noting the retained host view is complete only after a wait via snapshot/get_diff/drop_context_logits/context_logits.",
+      "evidence_comment_ids": [
+        4677817299
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied that an append_context_logits docstring was added covering retain_owned and completion points.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22742",
+      "pr": 22742
+    },
+    {
+      "issue_id": "nv-pr22742::replay-fallback-no-workspace-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/pyexecutor/context_logits_plan.py",
+      "claim": "Tests do not cover the replay fallback when no LM head has a context-logits workspace; add a case with workspace=None and no post-processor.",
+      "evidence_comment_ids": [
+        4691520409
+      ],
+      "kind": "false",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Added no-workspace test case in commit 78982d6 (and commit 865ff5b); verified by author reply.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22742",
+      "pr": 22742
+    }
+  ],
+  "qualifying": [],
+  "parse_error": false
+}

@@ -1,0 +1,104 @@
+{
+  "pr": 23090,
+  "n_eligible_comments": 4,
+  "n_issues": 4,
+  "n_implemented": 3,
+  "issues": [
+    {
+      "issue_id": "nv-pr23090::coderabbit-unequal-moe-chunk-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai[bot]",
+      "path": "tests/unittest/_torch/modeling_v2/models/minimax_m3/test_prefill_fullgraph.py",
+      "claim": "The 33-row test yields three equal 11-row MoE chunks, so a tail-slicing or reconstruction regression could pass. Parameterize with 35 rows and assert that chunk lengths sum to 35 and are not all equal, keeping the row-dependent output comparison and the max-chunk-size assertion.",
+      "evidence_comment_ids": [
+        4748026051
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "CodeRabbit marked it 'Addressed in commit 65a3986'. The author reply says 65a39862d9 retains the 33-row case and adds a 35-row case with chunks [12,12,11], plus row-conservation and unequal-length checks.",
+      "priority": "P2",
+      "snap_id": "nv-pr23090",
+      "pr": 23090
+    },
+    {
+      "issue_id": "nv-pr23090::decode-compile-without-piecewise-unenforced",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/_torch/modeling_v2/models/minimax_m3/minimax_m3_nvfp4__sm_103__tp4/modeling.py",
+      "claim": "The module says torch.compile is supported only with prefill_cuda_graph_backend='piecewise', but nothing enforces it. With any other backend the whole core is compiled and decode warmup traces DecodeTarget._embed, failing with an opaque Dynamo Unsupported error. Refuse the combination at construction, or have DecodeTarget.forward raise a targeted error when compiling.",
+      "evidence_comment_ids": [
+        4763667562,
+        4778871753
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "The author replied that commit 8cb44fd0988d adds a targeted diagnostic at the start of DecodeTarget.forward. It covers both real tracing and the per-forward compile policy, and a CPU regression through apply_torch_compile now gets the configuration message. The commit is 'Reject compiled MiniMax-M3 SM103 decode'.",
+      "priority": "P1",
+      "snap_id": "nv-pr23090",
+      "pr": 23090
+    },
+    {
+      "issue_id": "nv-pr23090::eagle3-capture-assert-missing",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/_torch/modeling_v2/models/minimax_m3/minimax_m3_nvfp4__sm_103__tp4/modeling.py",
+      "claim": "Swapping in _prepare_prefill_eagle3_capture bypasses worker.capture_hidden_states, so an armed capture norm or early fc fork would be silently dropped. Add the same assertion the SM107 targets use (_m3_capture_norm is None and _m3_fc_early_drafter is None) so a later tail_eligible change fails loudly.",
+      "evidence_comment_ids": [
+        4763667569,
+        4778872274
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "no",
+      "implementation_evidence": "The author declined to add the assertion. arm_capture_norm clears both fields, and tail_eligible rejects every prefill/mixed step, so the state is unreachable.",
+      "priority": "P2",
+      "snap_id": "nv-pr23090",
+      "pr": 23090
+    },
+    {
+      "issue_id": "nv-pr23090::qa-list-sm103-heading",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tests/integration/test_lists/qa/functional/llm_function_core.txt",
+      "claim": "The two SM103 entries at the end of the TestMiniMaxM3 block have no heading. Add a heading comment for the SM103 / 4x GB300 requirement, and note why only the piecewise cases are registered and the eager SM103 cases are not.",
+      "evidence_comment_ids": [
+        4763667578,
+        4778872700
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "The author replied that commit 8cb44fd0988d adds the SM103/four-GB300 heading and an explicit piecewise-selection note. The eager cases are intentionally omitted.",
+      "priority": "P2",
+      "snap_id": "nv-pr23090",
+      "pr": 23090
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 1436,
+    "prompt_tokens": 11615,
+    "total_tokens": 13051,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "text_tokens": 1436
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 11611,
+      "cache_creation_tokens": 11611,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 11611,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 11611,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

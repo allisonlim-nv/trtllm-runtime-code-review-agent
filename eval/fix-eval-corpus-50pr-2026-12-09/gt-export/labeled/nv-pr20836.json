@@ -1,0 +1,231 @@
+{
+  "pr": 20836,
+  "n_eligible_comments": 11,
+  "n_issues": 11,
+  "n_implemented": 10,
+  "issues": [
+    {
+      "issue_id": "nv-pr20836::inv-out-scale-device-check",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "cpp/tensorrt_llm/thop/fusedResidualNormQuantOp.cpp",
+      "claim": "`inv_out_scale` is checked for dtype and numel but not device. A CPU tensor would cause an illegal device memory access instead of a clear error. It should be required to be a CUDA tensor on the same device as `x`.",
+      "evidence_comment_ids": [
+        4517549428,
+        4518754617
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'fixed in 8c12287, added cuda/device check'.",
+      "priority": "P1",
+      "snap_id": "nv-pr20836",
+      "pr": 20836
+    },
+    {
+      "issue_id": "nv-pr20836::fmha-cache-key-window-size",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/attention/backends/fmha/trtllm_gen_dense_fp8.py",
+      "claim": "`FmhaManager._make_cache_key` omits the `attention_window_size` support boundary. A cached `TrtllmGenDenseFp8Fmha` selection could be reused for a smaller sliding window, and the kernel would ignore the window.",
+      "evidence_comment_ids": [
+        4517549455,
+        4518754906
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "no",
+      "implementation_evidence": "Author declined: 'window is fixed per layer for the manager lifetime, so the key is fine. no change'.",
+      "priority": "P2",
+      "snap_id": "nv-pr20836",
+      "pr": 20836
+    },
+    {
+      "issue_id": "nv-pr20836::reject-empty-x-div-by-zero",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "cpp/tensorrt_llm/thop/fusedResidualNormQuantOp.cpp",
+      "claim": "`rows = x.numel() / hidden` divides by zero when `x` has a zero last dimension, which is undefined behavior and can raise SIGFPE. The op should check `x.dim() >= 1 && x.size(-1) > 0` before the division.",
+      "evidence_comment_ids": [
+        4518823671,
+        4529950612
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'fixed in 3c9f2a2'; the bot comment also notes 'Addressed in commit 3c9f2a2'.",
+      "priority": "P1",
+      "snap_id": "nv-pr20836",
+      "pr": 20836
+    },
+    {
+      "issue_id": "nv-pr20836::cublas-epilogue-test-rel-error",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/kernels/parallel/test_cublas_scaled_mm_epilogue.py",
+      "claim": "`test_epilogue_matches_reference` checks only cosine similarity, which hides magnitude errors such as a wrong `d_scale` de-scaling or bias scale. A relative-error check against the reference should be added.",
+      "evidence_comment_ids": [
+        4518823701,
+        4529951928
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'added rel L2, 3c9f2a2'.",
+      "priority": "P2",
+      "snap_id": "nv-pr20836",
+      "pr": 20836
+    },
+    {
+      "issue_id": "nv-pr20836::attn2d-fp8-dispatch-assert",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/visual_gen/multi_gpu/test_attention_fp8_ulysses.py",
+      "claim": "The Attention2D cuDNN test never asserts that `inner_backend.quant_dtype == \"fp8\"`. If dispatch silently picked an unquantized backend, the test would still pass.",
+      "evidence_comment_ids": [
+        4518823722,
+        4529951575
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'added fp8 assert, 3c9f2a2'.",
+      "priority": "P2",
+      "snap_id": "nv-pr20836",
+      "pr": 20836
+    },
+    {
+      "issue_id": "nv-pr20836::mlp-fp8-gelu-fusion-w8a16",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/modules/mlp.py",
+      "claim": "`enable_fp8_gelu_fusion` accepts a W8A16 `down_proj`, because `W8A16FP8LinearMethod` subclasses `FP8QDQLinearMethod`. After fusion, `down_proj` would receive an e4m3 activation and `apply` would raise a RuntimeError. Methods that require an unquantized activation should be rejected.",
+      "evidence_comment_ids": [
+        4519439851,
+        4529950940
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'fixed in 3c9f2a2'; the bot comment also notes 'Addressed in commit 3c9f2a2'.",
+      "priority": "P1",
+      "snap_id": "nv-pr20836",
+      "pr": 20836
+    },
+    {
+      "issue_id": "nv-pr20836::fp8-out-scale-stale",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/visual_gen/attention/attention.py",
+      "claim": "`enable_fp8_output` stores a reference to `to_out.input_scale` and never resets `_fp8_out_scale` to None when the condition fails. A repeated call or a weight reload can leave a stale scale. The attribute should be reset at the start of each call.",
+      "evidence_comment_ids": [
+        4519439875,
+        4529951238
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'fixed in 3c9f2a2'; the bot comment also notes 'Addressed in commit 3c9f2a2'.",
+      "priority": "P2",
+      "snap_id": "nv-pr20836",
+      "pr": 20836
+    },
+    {
+      "issue_id": "nv-pr20836::test-wan-fp8-stability",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/visual_gen/test_wan_fp8.py",
+      "claim": "A Major stability finding on `test_wan_fp8.py`: CodeRabbit checked whether cpu_only tests already build `WanTransformer3DModel` or visual_gen Attention on CPU. The comment body is truncated, so the exact defect is not visible.",
+      "evidence_comment_ids": [
+        4519439879,
+        4529950254
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'fixed in 81100ca'.",
+      "priority": "P2",
+      "snap_id": "nv-pr20836",
+      "pr": 20836
+    },
+    {
+      "issue_id": "nv-pr20836::fp8-fmha-reject-sparse",
+      "source": "human_runtime",
+      "author_login": "farazkh80",
+      "path": "tensorrt_llm/_torch/attention/backends/fmha/trtllm_gen_dense_fp8.py",
+      "claim": "The FP8 dense FMHA never checks `attn.sparse_params`. FP8 plus SkipSoftmax used to be rejected and now runs plain dense attention, silently dropping skip-softmax. Sparse layers should be rejected as PrimTS does.",
+      "evidence_comment_ids": [
+        4555939772,
+        4622067826
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'rejected now, fabcf86'.",
+      "priority": "P1",
+      "snap_id": "nv-pr20836",
+      "pr": 20836
+    },
+    {
+      "issue_id": "nv-pr20836::fp8-fmha-arch-gate-sm107",
+      "source": "human_runtime",
+      "author_login": "farazkh80",
+      "path": "tensorrt_llm/_torch/attention/backends/fmha/trtllm_gen_dense_fp8.py",
+      "claim": "There is no architecture gate on the FP8 dense FMHA, so it also serves FP8 on B200 with PrimTS off, which is untested. It should be gated to SM107.",
+      "evidence_comment_ids": [
+        4555939785,
+        4622068272
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'gated to SM107' (no SHA given).",
+      "priority": "P1",
+      "snap_id": "nv-pr20836",
+      "pr": 20836
+    },
+    {
+      "issue_id": "nv-pr20836::probe-e4m3-output-kernel",
+      "source": "human_runtime",
+      "author_login": "farazkh80",
+      "path": "tensorrt_llm/_torch/visual_gen/attention/attention.py",
+      "claim": "Only the BF16-output kernel is probed, but SM107 has E4M3 output only for H128. The E4M3-output kernel should be probed as well before enabling FP8 output.",
+      "evidence_comment_ids": [
+        4555939794,
+        4622068661
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'probed now, ed6b049'.",
+      "priority": "P1",
+      "snap_id": "nv-pr20836",
+      "pr": 20836
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 3418,
+    "prompt_tokens": 49449,
+    "total_tokens": 52867,
+    "completion_tokens_details": {
+      "reasoning_tokens": 473,
+      "text_tokens": 2945
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 49445,
+      "cache_creation_tokens": 49445,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 49445,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 49445,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

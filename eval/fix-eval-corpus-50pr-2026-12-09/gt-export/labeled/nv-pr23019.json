@@ -1,0 +1,189 @@
+{
+  "pr": 23019,
+  "n_eligible_comments": 10,
+  "n_issues": 9,
+  "n_implemented": 7,
+  "issues": [
+    {
+      "issue_id": "nv-pr23019::blog-yaml-incompatible-with-stated-release",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "docs/source/blogs/tech_blog/blog28_Accelerating_Video_Generation_with_GEMM_Quantization_Attention_Quantization_and_Skip_Softmax_Attention_in_TensorRT-LLM.md",
+      "claim": "The blog's reproduction YAML uses `algorithm: sage_attention`. On the stated release 1.3.0rc26, `QuantAttentionConfig` forbids extra keys, so the documented command fails validation.",
+      "evidence_comment_ids": [
+        4729719465,
+        4729823645
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'reverted the blog change', which removes the incompatible YAML from the blog.",
+      "priority": "P2",
+      "snap_id": "nv-pr23019",
+      "pr": 23019
+    },
+    {
+      "issue_id": "nv-pr23019::docs-int8-row-sm103-unsupported",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "docs/source/features/visualgen-quantized-attention.md",
+      "claim": "The Blackwell INT8 recipe row in the guide also covers B300/GB300 (SM103). That GPU's validator accepts only FP8 Q/K Sage recipes, so the INT8 row should be limited to B200/GB200.",
+      "evidence_comment_ids": [
+        4729719468
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "CodeRabbit marked the comment 'Addressed in commit 300d6a9', and the thread is resolved.",
+      "priority": "P2",
+      "snap_id": "nv-pr23019",
+      "pr": 23019
+    },
+    {
+      "issue_id": "nv-pr23019::schema-vc-block-size-tuple-validation",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "scripts/generate_trtllm_serve_schemas.py",
+      "claim": "The serving schema accepts a mixed VC-Attention block-size tuple (FP8 Q/K with 128/128/0) that startup rejects. The generator should validate the tuple together and add regression coverage.",
+      "evidence_comment_ids": [
+        4729719472,
+        4730081254
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied that `VCAttentionConfig` no longer has block-size fields, so the schema rejects them as additional properties. The `allOf` rules were removed and `test_trtllm_serve_config_schemas.py` has the `v_block_size` case (landed with the 2f612199 config refactor).",
+      "priority": "P2",
+      "snap_id": "nv-pr23019",
+      "pr": 23019
+    },
+    {
+      "issue_id": "nv-pr23019::deco-rank64-forward-path-coverage",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/visual_gen/attention/backends/cute_dsl/deco.py",
+      "claim": "No test forwards a tensor through `_launch` with `DeCoAttentionConfig(qk_comp_rank=64)` on SM107. A regression that sent rank 32 to sampling, workspace sizing, or preparation would go undetected.",
+      "evidence_comment_ids": [
+        4729719474
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "CodeRabbit marked the comment 'Addressed in commit 300d6a9', and the thread is resolved.",
+      "priority": "P2",
+      "snap_id": "nv-pr23019",
+      "pr": 23019
+    },
+    {
+      "issue_id": "nv-pr23019::deco-rank64-test-expected-by-sm",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/visual_gen/test_attention_deco.py",
+      "claim": "The rank-64 test derives its expected outcome from `ranks()`. If rank 64 stopped being reported on SM107, the test would pass through the rejection branch. It should select the expected outcome from the GPU's SM capability.",
+      "evidence_comment_ids": [
+        4729719477
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "CodeRabbit marked the comment 'Addressed in commit 300d6a9', and the thread is resolved.",
+      "priority": "P2",
+      "snap_id": "nv-pr23019",
+      "pr": 23019
+    },
+    {
+      "issue_id": "nv-pr23019::deco-test-sample-rows-missing-rank",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/visual_gen/test_attention_deco.py",
+      "claim": "Two direct `sample_rows` calls in the parameterized DeCo test omit `rank`. With `[64]` on SM107 they default to rank 32 and return 64 rows instead of 128, so the assertions at lines 835 and 843 fail.",
+      "evidence_comment_ids": [
+        4729788958
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "CodeRabbit marked the comment 'Addressed in commit 7c5737b' ('DeCo token-tag test: draw the direct samples at the rank'), and the thread is resolved.",
+      "priority": "P1",
+      "snap_id": "nv-pr23019",
+      "pr": 23019
+    },
+    {
+      "issue_id": "nv-pr23019::base-quant-attention-config-structure",
+      "source": "human_runtime",
+      "author_login": "heyuhhh",
+      "path": "tensorrt_llm/visual_gen/args.py",
+      "claim": "Follow the sparse-attention structure: one `BaseQuantAttentionConfig` carrying `algorithm`, extended by subclasses. Keep a `QuantAttentionConfig` for plain quantization and drop the separate `AlgorithmQuantAttentionConfig`.",
+      "evidence_comment_ids": [
+        4729827736,
+        4730094531
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Done in 2f612199ad': `BaseQuantAttentionConfig` carries `algorithm` like `BaseSparseAttentionConfig`, and `QuantAttentionConfig`, `SageAttentionConfig`, `VCAttentionConfig` and `DeCoAttentionConfig` extend it.",
+      "priority": "P1",
+      "snap_id": "nv-pr23019",
+      "pr": 23019
+    },
+    {
+      "issue_id": "nv-pr23019::sage-fields-on-generic-config",
+      "source": "human_runtime",
+      "author_login": "heyuhhh",
+      "path": "tensorrt_llm/visual_gen/args.py",
+      "claim": "Fields that are specific to SageAttention sit on a generic config and should be removed from it.",
+      "evidence_comment_ids": [
+        4729830184
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "unclear",
+      "implementation_evidence": "No direct reply. The later config refactor (2f612199ad) split out `SageAttentionConfig`, which likely addresses this, but the thread carries no explicit confirmation.",
+      "priority": "P2",
+      "snap_id": "nv-pr23019",
+      "pr": 23019
+    },
+    {
+      "issue_id": "nv-pr23019::rename-v-scale-granularity",
+      "source": "human_runtime",
+      "author_login": "heyuhhh",
+      "path": "tensorrt_llm/visual_gen/args.py",
+      "claim": "Nice to have: `v_scale_granularity` is redundant, so name the field `v_scale_gran`.",
+      "evidence_comment_ids": [
+        4748417882
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "unclear",
+      "implementation_evidence": "The author did not reply to this suggestion, and no commit message mentions a rename.",
+      "priority": "P2",
+      "snap_id": "nv-pr23019",
+      "pr": 23019
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 3196,
+    "prompt_tokens": 27735,
+    "total_tokens": 30931,
+    "completion_tokens_details": {
+      "reasoning_tokens": 700,
+      "text_tokens": 2496
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 27731,
+      "cache_creation_tokens": 27731,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 27731,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 27731,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

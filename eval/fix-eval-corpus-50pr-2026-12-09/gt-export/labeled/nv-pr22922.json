@@ -1,0 +1,141 @@
+{
+  "pr": 22922,
+  "n_eligible_comments": 6,
+  "n_issues": 6,
+  "n_implemented": 5,
+  "issues": [
+    {
+      "issue_id": "nv-pr22922::fifo-eviction-route-cache-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/attention/backends/sparse/qsa/prims_ts_core.py",
+      "claim": "The bounded host-route cache (_PREFILL_ROUTE_CACHE_SIZE) FIFO eviction branch is never exercised by tests; a regression in size check or eviction order would go undetected. Add a test with a small cache size and several layouts.",
+      "evidence_comment_ids": [
+        4746814981,
+        4760144936
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Addressed in c3db016a05' extending the layout test with a two-entry cache and an A\u2192B\u2192A\u2192C\u2192A sequence verifying cap, rebuild after eviction, and output match.",
+      "priority": "P2",
+      "snap_id": "nv-pr22922",
+      "pr": 22922
+    },
+    {
+      "issue_id": "nv-pr22922::seed-fp8-clamp-cast-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/attention/sparse/qsa/test_qsa_prims_ts_core.py",
+      "claim": "The FP8 clamp-cast test draws q.normal_(std=300) from the unseeded global CUDA RNG, making a bit-for-bit comparison against Torch flaky and non-reproducible.",
+      "evidence_comment_ids": [
+        4746814995,
+        4760146131
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Addressed in c3db016a05': the random draw now uses its own seeded CUDA generator.",
+      "priority": "P2",
+      "snap_id": "nv-pr22922",
+      "pr": 22922
+    },
+    {
+      "issue_id": "nv-pr22922::retired-plans-unbounded-growth",
+      "source": "human_runtime",
+      "author_login": "farazkh80",
+      "path": "tensorrt_llm/_torch/attention/backends/sparse/qsa/prims_ts_core.py",
+      "claim": "`_retired_plans` grows on every workspace growth; it should be released once no captured graph references the plans.",
+      "evidence_comment_ids": [
+        4757543882,
+        4760147116
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "no",
+      "implementation_evidence": "Author agreed in principle but kept the lifetime guarantee in this PR and deferred reference tracking/dropping eager-only plans to a follow-up. A later commit 1d82cdb0 reclaims retired plans after graph reset, but the author did not cite it as addressing this thread.",
+      "priority": "P2",
+      "snap_id": "nv-pr22922",
+      "pr": 22922
+    },
+    {
+      "issue_id": "nv-pr22922::prefill-only-kv-store-comparison",
+      "source": "human_runtime",
+      "author_login": "farazkh80",
+      "path": "tensorrt_llm/_torch/attention/backends/sparse/qsa/module.py",
+      "claim": "Now that the fused KV store covers prefill chunks, request a prefill-only comparison against the PyTorch path at large chunk sizes.",
+      "evidence_comment_ids": [
+        4757543901,
+        4760148457
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author ran a prefill-only sweep (65,536 packed rows: 515.09 \u00b5s to 193.12 \u00b5s, 2.67x, byte-identical FP8 caches) and added the table to the PR description; no code change required.",
+      "priority": "P2",
+      "snap_id": "nv-pr22922",
+      "pr": 22922
+    },
+    {
+      "issue_id": "nv-pr22922::eager-cross-stream-reclamation-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/attention/backends/sparse/qsa/prims_ts_core.py",
+      "claim": "No test covers eager work on another stream using storage allocated elsewhere; removing the record_stream calls for workspace and query-offset storage would leave tests passing.",
+      "evidence_comment_ids": [
+        4763222789,
+        4763383882
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author added test_eager_workspace_growth_records_the_launch_stream in 17c4c8ffdb verifying both workspace and query offsets are registered with the launch stream and output matches.",
+      "priority": "P1",
+      "snap_id": "nv-pr22922",
+      "pr": 22922
+    },
+    {
+      "issue_id": "nv-pr22922::type-checking-import-prims-ts-graph-resources",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/pyexecutor/cuda_graph_runner.py",
+      "claim": "The string annotation \"prims_ts_core.PrimsTSGraphResources\" does not resolve under static type checkers; import prims_ts_core under TYPE_CHECKING.",
+      "evidence_comment_ids": [
+        4763761941,
+        4773381534
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Fixed in 96f62a2f8a': annotation now uses PrimsTSGraphResources imported under TYPE_CHECKING; Pyrefly clean.",
+      "priority": "P2",
+      "snap_id": "nv-pr22922",
+      "pr": 22922
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 1702,
+    "prompt_tokens": 19296,
+    "total_tokens": 20998,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "text_tokens": 1702
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 19292,
+      "cache_creation_tokens": 19292,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 19292,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 19292,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

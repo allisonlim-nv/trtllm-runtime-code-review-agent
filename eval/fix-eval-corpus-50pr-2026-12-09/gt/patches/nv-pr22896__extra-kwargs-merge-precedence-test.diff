@@ -1,0 +1,83 @@
+--- a/tests/unittest/_torch/pyexecutor/kv_cache/test_mamba_cache_manager.py
++++ b/tests/unittest/_torch/pyexecutor/kv_cache/test_mamba_cache_manager.py
+@@ -655,32 +655,53 @@ def test_kimi_explicit_v2_manager_kda_mtp_replay_follows_the_model(
+     replay_enabled: bool,
+ ) -> None:
+     """The factory forwards ``kda_mtp_replay`` only when ``uses_kda_mtp_replay`` allows it."""
+-    monkeypatch.setattr(
+-        "tensorrt_llm._torch.modules.kimi_kda.cache_manager.uses_kda_mtp_replay",
+-        lambda model: replay_enabled,
+-    )
+     model_engine = SimpleNamespace(
+         model=SimpleNamespace(model=SimpleNamespace()),
+         max_cuda_graph_batch_size=4,
+         input_processor=MagicMock(spec=BaseMultimodalInputProcessor),
+     )
+ 
++    def _stub_uses_kda_mtp_replay(model: object) -> bool:
++        assert model is model_engine.model
++        return replay_enabled
++
++    monkeypatch.setattr(
++        "tensorrt_llm._torch.modules.kimi_kda.cache_manager.uses_kda_mtp_replay",
++        _stub_uses_kda_mtp_replay,
++    )
++
+     _, kwargs = _capture_kimi_v2_manager_ctor(
+         monkeypatch, MTPDecodingConfig(max_draft_len=3), model_engine
+     )
+ 
+     assert kwargs.get("kda_mtp_replay", False) is replay_enabled
+ 
+ 
+-def test_recurrent_v2_manager_merges_extra_init_kwargs(monkeypatch: pytest.MonkeyPatch) -> None:
++@pytest.mark.parametrize(
++    "base_cls, use_v2, overridden_key, untouched_key, untouched_value",
++    [
++        (KimiK3HybridCacheManager, True, "pretrained_config", "conv_state_layout", "q_k_v"),
++        (CppMambaHybridCacheManager, False, "model_type", "model_type", None),
++    ],
++    ids=["v2", "cpp_v1"],
++)
++def test_recurrent_manager_merges_extra_init_kwargs(
++    base_cls: type,
++    use_v2: bool,
++    overridden_key: str,
++    untouched_key: str,
++    untouched_value: object,
++) -> None:
+     """A manager subclass defining ``extra_init_kwargs`` (e.g. a modeling_v2 hybrid manager)
+-    merges its arguments after ``family_init_kwargs``."""
++    merges its arguments after the family arguments on both V2 and V1 paths."""
+     captured: dict[str, object] = {}
++    override_sentinel = object()
+ 
+-    class SubclassManager(KimiK3HybridCacheManager):
++    class SubclassManager(base_cls):
+         @classmethod
+         def extra_init_kwargs(cls, model_config) -> dict[str, object]:
+             return {
++                overridden_key: override_sentinel,
+                 "sparse_attention_config": model_config.sparse_attention_config,
+                 "custom_flag": "from-subclass",
+             }
+@@ -696,7 +717,7 @@ def __init__(self, *args: object, **kwargs: object) -> None:
+         model_engine=None,
+         kv_cache_manager_cls=SubclassManager,
+         mapping=Mapping(world_size=1, tp_size=1, pp_size=1),
+-        kv_cache_config=KvCacheConfig(use_kv_cache_manager_v2=True),
++        kv_cache_config=KvCacheConfig(use_kv_cache_manager_v2=use_v2),
+         tokens_per_block=64,
+         max_seq_len=2048,
+         max_batch_size=4,
+@@ -711,7 +732,9 @@ def __init__(self, *args: object, **kwargs: object) -> None:
+     )
+ 
+     kwargs = captured["kwargs"]
+-    assert kwargs["conv_state_layout"] == "q_k_v"
++    assert kwargs[overridden_key] is override_sentinel
++    if untouched_value is not None:
++        assert kwargs[untouched_key] == untouched_value
+     assert kwargs["sparse_attention_config"] is sentinel_sparse
+     assert kwargs["custom_flag"] == "from-subclass"
+ 

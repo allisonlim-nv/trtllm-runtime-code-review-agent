@@ -1,0 +1,18 @@
+--- a/tensorrt_llm/_torch/moe/fused_moe/deep_ep_utils.py
++++ b/tensorrt_llm/_torch/moe/fused_moe/deep_ep_utils.py
+@@ -95,6 +95,7 @@ def reserve(self, hidden_size: int, hidden_dtype: torch.dtype):
+                 num_rdma_bytes = max(num_rdma_bytes, self.buffer.num_rdma_bytes)
+             del self.buffer  # Destruct before Construct
+             self.buffer = None
++            self._monitor_record = None
+             self.buffer = Buffer(None,
+                                  num_nvl_bytes,
+                                  num_rdma_bytes,
+@@ -180,6 +181,7 @@ def reserve(self, num_max_dispatch_tokens_per_rank: int, hidden_size: int,
+             assert num_experts % world_size == 0
+             del self.buffer  # Destruct before Construct
+             self.buffer = None
++            self._monitor_record = None
+             self.buffer = Buffer(None,
+                                  0,
+                                  num_rdma_bytes,

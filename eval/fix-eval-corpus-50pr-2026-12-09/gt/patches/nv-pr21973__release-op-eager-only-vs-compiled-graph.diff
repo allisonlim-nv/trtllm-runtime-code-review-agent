@@ -1,0 +1,13 @@
+--- a/tensorrt_llm/_torch/custom_ops/torch_custom_ops.py
++++ b/tensorrt_llm/_torch/custom_ops/torch_custom_ops.py
+@@ -3327,10 +3327,6 @@ def _fake_release_nccl_window_tensor_scope_leases(
+         torch.ops.trtllm.end_nccl_window_tensor_scope.default,
+         _EffectType.ORDERED,
+     ),
+-    _register_effectful_op(
+-        torch.ops.trtllm.release_nccl_window_tensor_scope_leases.default,
+-        _EffectType.ORDERED,
+-    ),
+ )
+ 
+ 

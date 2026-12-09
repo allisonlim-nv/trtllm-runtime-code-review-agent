@@ -1,0 +1,628 @@
+{
+  "pr": 22370,
+  "n_eligible_comments": 32,
+  "n_issues": 27,
+  "n_qualifying": 7,
+  "issues": [
+    {
+      "issue_id": "nv-pr22370::csa2-shared-rows-upload-cross-stream-race",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/attention/backends/sparse/csa2/cache_manager.py",
+      "claim": "_convert_all_rows overwrites the shared _device_batch_rows buffer (and bounds) on a different stream before the previous kernel that reads it has finished; the full path needs an event handoff like the partial path.",
+      "evidence_comment_ids": [
+        4643435375
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "liji-nv replied that CSA2 now waits on the previous conversion's event before reusing the shared buffers, records the event after kernel launch, and added test_full_conversions_order_shared_row_upload_across_streams (fix commit 5fa9f18238).",
+      "priority": "P1",
+      "qualifying": true,
+      "snap_id": "nv-pr22370",
+      "pr": 22370
+    },
+    {
+      "issue_id": "nv-pr22370::engram-pending-seeds-deleted-before-refresh-queued",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/modules/engram/engram.py",
+      "claim": "The loop over _pending_history_seeds deletes valid seeds before raising on an invalid one, so a retry after correcting the bad seed loses the first request's prompt lookback. Seeds should be validated first and consumed only after the refresh is queued.",
+      "evidence_comment_ids": [
+        4643435384
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "liji-nv replied that the refresh plan validates all pending seeds before reserving rows and consumes them only after the refresh kernel is queued; added a regression that rejects the second seed and retries.",
+      "priority": "P1",
+      "qualifying": true,
+      "snap_id": "nv-pr22370",
+      "pr": 22370
+    },
+    {
+      "issue_id": "nv-pr22370::steady-sampler-stores-ready-transition-test-gap",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/pyexecutor/_util.py",
+      "claim": "The steady-prepare tests use already-ready device tensors and cannot catch a missing stores_ready wait when the next batch takes the full path after side-stream sampling; add a test using sample_async with distinct per-slot tokens/acceptance and a forced full path.",
+      "evidence_comment_ids": [
+        4643435394
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "liji-nv replied that the TP prepare-parity test now runs sample_async with per-slot tokens/acceptance, delays the side-stream scatter, confirms stores_ready is pending, and forces the full prepare path.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22370",
+      "pr": 22370
+    },
+    {
+      "issue_id": "nv-pr22370::attention-dp-mixed-steady-full-test-gap",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/pyexecutor/engine/runners/decoder/inputs.py",
+      "claim": "The padded parity test uses a single-rank allgather stub and dense metadata, so it cannot catch collective-order or token-count mismatches when attention-DP ranks take steady vs. full preparation on CSA2; add a two-rank mixed test.",
+      "evidence_comment_ids": [
+        4643435400
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "liji-nv replied that test_mixed_attention_dp_steady_and_full_replay now runs two processes with CSA2 metadata, a shared padded graph size and Gloo all-gather, with rank 0 steady and rank 1 full.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22370",
+      "pr": 22370
+    },
+    {
+      "issue_id": "nv-pr22370::kv-resume-clears-kept-growth-slack",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/pyexecutor/kv_cache/kv_cache_manager_v2.py",
+      "claim": "_resume_and_restore clears _kept_growth_slack although the resumed cache keeps its capacity, so surplus slots are never returned and capacity stays one block-boundary slot too high across repeated suspensions.",
+      "evidence_comment_ids": [
+        4643435409
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "liji-nv replied that resume now leaves _kept_growth_slack for the next generation update and added test_kept_growth_slack_is_returned_after_suspend_resume.",
+      "priority": "P1",
+      "qualifying": true,
+      "snap_id": "nv-pr22370",
+      "pr": 22370
+    },
+    {
+      "issue_id": "nv-pr22370::sampler-scatter-to-slot-store-test-gap",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/speculative/spec_sampler_base.py",
+      "claim": "The decoder test builds StepOutputRows directly and leaves stores_ready unset, so it can pass if sample_async publishes its event before the scatter completes; add a CUDA regression with reordered slots forcing a store-backed read.",
+      "evidence_comment_ids": [
+        4643435439
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "liji-nv replied that the TP regression now produces real sampler outputs in reverse slot order, asserts the scatter event is pending, and verifies staged tokens, drafts and offsets.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22370",
+      "pr": 22370
+    },
+    {
+      "issue_id": "nv-pr22370::steady-test-assert-prepare-called",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/attention/sparse/csa2/test_steady_page_tables.py",
+      "claim": "The test's `taken` counter measures `_unchanged_page_storage` exits, not calls to `prepare_steady_decode_step`. If steady eligibility regresses and `_prepare_steady_entry` falls back to `_prepare`, the test would still pass. The test should wrap `prepare_steady_decode_step` with a counter and assert it is invoked on repeated graph steps.",
+      "evidence_comment_ids": [
+        4643435453
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "The author replied that the test now wraps and counts calls to the real `prepare_steady_decode_step` separately from `_unchanged_page_storage` exits, and requires repeated graph steps to enter the steady prepare path (fix commit 5fa9f18238).",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22370",
+      "pr": 22370
+    },
+    {
+      "issue_id": "nv-pr22370::steady-mtp-requires-cuda-graph",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/pyexecutor/engine/runners/decoder/runner.py",
+      "claim": "The steady-MTP eligibility property returns true even when `cuda_graph_config=None`. Eager metadata cannot seed a steady record, so the sampler adds a side-stream scatter dependency that full prepare must wait on every speculative step. The property should require an enabled CUDA graph runner so eager decode keeps the main-stream store path.",
+      "evidence_comment_ids": [
+        4662783608
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "CodeRabbit marked the comment \"Addressed in commit efe9a84\". The PR history also contains the commit \"Gate steady sampler stores on decode graphs\".",
+      "priority": "P1",
+      "qualifying": true,
+      "snap_id": "nv-pr22370",
+      "pr": 22370
+    },
+    {
+      "issue_id": "nv-pr22370::replay-wait-after-row-staging-untested",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/pyexecutor/steady_spec_prepare.py",
+      "claim": "The parity test only covers the wait before a store-backed read, where sampler rows are reversed. The matching-row case has no `stores_ready` event, so removing the wait after row staging would still pass. The test should be extended with matching rows from `SpecSampler.sample_async()` and a pending scatter to verify the next replay cannot overwrite output storage before the scatter reads it.",
+      "evidence_comment_ids": [
+        4662783615
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "unclear",
+      "implementation_evidence": "There is no reply and no visible follow-up commit addressing this specific coverage gap. The comment is not marked as addressed.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22370",
+      "pr": 22370
+    },
+    {
+      "issue_id": "nv-pr22370::mixed-adp-test-not-in-multigpu-list",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/attention/sparse/csa2/test_steady_page_tables.py",
+      "claim": "`test_mixed_attention_dp_steady_and_full_replay` needs 2 GPUs and is skipped on single-GPU CI workers. It is not listed in any multi-GPU test list such as l0_gb200_multi_gpus.yml, so the distributed path never runs in CI.",
+      "evidence_comment_ids": [
+        4662783621
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "unclear",
+      "implementation_evidence": "There is no reply, no commit evidence of a test-list change, and no \"addressed\" marker.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22370",
+      "pr": 22370
+    },
+    {
+      "issue_id": "nv-pr22370::cross-stream-test-sleep-gate",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/attention/sparse/csa2/test_steady_page_tables.py",
+      "claim": "The cross-stream regression test relies on `torch.cuda._sleep` to create overlap between the reordered upload and the first conversion. If the delay does not produce the overlap, broken upload ordering could still pass. The test should use an explicit readiness/release gate with a separate protective timeout.",
+      "evidence_comment_ids": [
+        4662783629
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "CodeRabbit marked the comment \"Addressed in commit efe9a84\".",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22370",
+      "pr": 22370
+    },
+    {
+      "issue_id": "nv-pr22370::spec-prepare-test-sleep-sync",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/pyexecutor/test_steady_spec_prepare.py",
+      "claim": "The test uses a fixed GPU sleep around `sampler.sample_async()` to delay the scatter. This is racy: a CPU pause can make a correct run fail, or the event can complete before the store read so a missing wait still passes. The test should use explicit synchronization or assert that prepare enqueues a wait on the published event.",
+      "evidence_comment_ids": [
+        4662783638
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "CodeRabbit marked the comment \"Addressed in commit efe9a84\".",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22370",
+      "pr": 22370
+    },
+    {
+      "issue_id": "nv-pr22370::csa2-steady-page-checks-debug-only",
+      "source": "human_runtime",
+      "author_login": "heyuhhh",
+      "path": "tensorrt_llm/_torch/attention/backends/sparse/csa2/metadata.py",
+      "claim": "Steady decode no longer runs _check_swa_write_pages/_check_owner_pages for rows that crossed a page outside debug mode. A bad or unmapped page could therefore be written silently, since an invalid write slot makes the device skip the write. The reviewer asks what the checks cost and what happens without them.",
+      "evidence_comment_ids": [
+        4677817261
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "The author replied 'Fixed in 333778263f'. Steady decode now validates the writable SWA, GLOBAL and compressor-state pages for every changed or joining row before replay. The reply gives the measured per-step cost. The fix commit is not in the listed commits, so the evidence is the author's reply only.",
+      "priority": "P1",
+      "qualifying": true,
+      "snap_id": "nv-pr22370",
+      "pr": 22370
+    },
+    {
+      "issue_id": "nv-pr22370::csa2-join-only-check-branch-confusing",
+      "source": "human_runtime",
+      "author_login": "heyuhhh",
+      "path": "tensorrt_llm/_torch/attention/backends/sparse/csa2/metadata.py",
+      "claim": "The separate join-only validation branch reads as inverted. It is only correct because _steady_pages_moved always counts a joined row as moved, so the refresh has already checked it in debug mode.",
+      "evidence_comment_ids": [
+        4677826542
+      ],
+      "kind": null,
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "The author replied that the join-only branch was removed. The refresh now checks all moved rows, including joins, in one pass.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22370",
+      "pr": 22370
+    },
+    {
+      "issue_id": "nv-pr22370::csa2-steady-config-gate-duplicated",
+      "source": "human_runtime",
+      "author_login": "heyuhhh",
+      "path": "tensorrt_llm/_torch/attention/backends/sparse/csa2/metadata.py",
+      "claim": "The CSA2 steady-decode support property copies six conditions from the base property and omits enable_context_mla_with_cached_kv. The copy will not follow future base changes. The shared part should be exposed as a base helper.",
+      "evidence_comment_ids": [
+        4677839892
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "The author replied that both backends now use a shared _steady_decode_config_supported() helper that includes the cached-context gate. The base keeps its prepare-identity check and CSA2 adds its own conditions.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22370",
+      "pr": 22370
+    },
+    {
+      "issue_id": "nv-pr22370::csa2-redundant-key-prepared-block-offsets",
+      "source": "human_runtime",
+      "author_login": "heyuhhh",
+      "path": "tensorrt_llm/_torch/attention/backends/sparse/csa2/metadata.py",
+      "claim": "The CSA2 override is redundant. CSA2CacheManager.batch_block_table_key already returns None and the base treats a None key as 'always copy'.",
+      "evidence_comment_ids": [
+        4677848028
+      ],
+      "kind": null,
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "The author replied that the override was removed and CSA2 now uses the base key_prepared_block_offsets().",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22370",
+      "pr": 22370
+    },
+    {
+      "issue_id": "nv-pr22370::csa2-page-table-bounds-duplication",
+      "source": "human_runtime",
+      "author_login": "heyuhhh",
+      "path": "tensorrt_llm/_torch/attention/backends/sparse/csa2/metadata.py",
+      "claim": "The metadata row-bounds tracking duplicates the cache manager's _claim_block_offsets/_track_block_offsets. The two differ in keying (data_ptr vs id), and only the manager invalidates overlapping views. The bounds/upload/copy_tables_/track sequence is also written twice. Both should share one helper.",
+      "evidence_comment_ids": [
+        4677863100
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "The author replied that both writers now use a shared PageTableBounds, keyed by tensor identity with weak-reference guards. A single _copy_page_tables handles both copy paths.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22370",
+      "pr": 22370
+    },
+    {
+      "issue_id": "nv-pr22370::spec-prepare-test-slotscatter-gate",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/pyexecutor/test_steady_spec_prepare.py",
+      "claim": "The real-sampler subcase fails on SM90 hosts where slot_scatter_supported() is false, because SpecSampler falls back and returns stores_ready=None. Only that subcase should be gated on slot_scatter_supported().",
+      "evidence_comment_ids": [
+        4662783639
+      ],
+      "kind": null,
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "The comment footer says 'Addressed in commit efe9a84'. That commit is not among the listed commits.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22370",
+      "pr": 22370
+    },
+    {
+      "issue_id": "nv-pr22370::autouse-steady-page-checks-flag",
+      "source": "human_runtime",
+      "author_login": "heyuhhh",
+      "path": "tests/unittest/conftest.py",
+      "claim": "The autouse fixture forces `_STEADY_PAGE_CHECKS = True` for every unit test, while the production default is False and takes different branches (joined-row check in prepare_csa2, checks in _refresh_steady_page_tables). No test exercises the production configuration, so the tests miss production-path bugs.",
+      "evidence_comment_ids": [
+        4677935217
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied that commit 333778263f makes production refresh validate changed and joining rows directly, and removed the autouse override and the flag, so the steady walks now run the production checks.",
+      "priority": "P1",
+      "qualifying": true,
+      "snap_id": "nv-pr22370",
+      "pr": 22370
+    },
+    {
+      "issue_id": "nv-pr22370::row-columns-kernel-direct-test",
+      "source": "human_runtime",
+      "author_login": "heyuhhh",
+      "path": "tests/unittest/_torch/attention/sparse/csa2/test_steady_page_tables.py",
+      "claim": "The new `row_columns` path of `convert_page_tables` and `copy_tables_` is covered only via a 120-step walk, so kernel bugs would surface as generic table mismatches. A direct kernel test covering bound 0 and bound greater than width should be added.",
+      "evidence_comment_ids": [
+        4677935233
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "no",
+      "implementation_evidence": "Author agreed but only ran a one-off manual check on GB300; no checked-in test was added.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22370",
+      "pr": 22370
+    },
+    {
+      "issue_id": "nv-pr22370::two-rank-test-ci-coverage",
+      "source": "human_runtime",
+      "author_login": "heyuhhh",
+      "path": "tests/unittest/_torch/attention/sparse/csa2/test_steady_page_tables.py",
+      "claim": "The two-rank DecoderInputPreparer test needs two GPUs, and it is unclear which CI stage runs it. The multi-GPU lists name only individual CSA2 tests, so it may always be skipped.",
+      "evidence_comment_ids": [
+        4677935246
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "no",
+      "implementation_evidence": "Author explained that the GB300 4-GPU post-merge stage already selects it via the parent directory entry; no change was made.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22370",
+      "pr": 22370
+    },
+    {
+      "issue_id": "nv-pr22370::event-order-assertion-private-fields",
+      "source": "human_runtime",
+      "author_login": "heyuhhh",
+      "path": "tests/unittest/_torch/attention/sparse/csa2/test_steady_page_tables.py",
+      "claim": "The test asserts the order of mocked wait_event and copy_host_to_device calls, pinning the implementation, and writes several private fields directly. A test-facing hook to force a full prepare would make tests robust to internal renames.",
+      "evidence_comment_ids": [
+        4677935258
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied that 6d6c253e2f makes the test executor force a full prepare via one localized predicate patch and the reference disable row bounds without clearing the buffer bank. The event-order assertion was intentionally kept.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22370",
+      "pr": 22370
+    },
+    {
+      "issue_id": "nv-pr22370::engram-provider-implicit-contract",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/pyexecutor/steady_spec_prepare.py",
+      "claim": "The Engram provider is found through a function attribute (`_refresh.engram_provider`) plus a `len(hooks) == 1` check. Nothing in the types or `RuntimeHooks` declares this contract, so a second hook or a renamed attribute silently disables the Engram glue. It should be declared explicitly, e.g. as a typed pre-replay hook checked with `isinstance`.",
+      "evidence_comment_ids": [
+        4690348754
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "unclear",
+      "implementation_evidence": "The later commit \"Make steady decode contracts explicit\" (8a82129) may address this, but no reply or diff confirms it.",
+      "priority": "P1",
+      "qualifying": false,
+      "snap_id": "nv-pr22370",
+      "pr": 22370
+    },
+    {
+      "issue_id": "nv-pr22370::kept-growth-blocks-gate-on-steady-mtp",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/pyexecutor/engine/runners/decoder/metadata.py",
+      "claim": "Kept growth blocks are armed whenever the model opts in, including configs that rewind drafts but build no steady MTP prepare (two-model speculation, disabled overlap scheduler). The arming should be gated on the preparer having built `SteadyMtpPrepare`.",
+      "evidence_comment_ids": [
+        4690348761
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "unclear",
+      "implementation_evidence": "No reply or commit message confirms this gating was added.",
+      "priority": "P1",
+      "qualifying": false,
+      "snap_id": "nv-pr22370",
+      "pr": 22370
+    },
+    {
+      "issue_id": "nv-pr22370::steady-host-overhead-existing-models",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/pyexecutor/engine/runners/decoder/inputs.py",
+      "claim": "Models already on main's steady path without the opt-in (Qwen3-Next, Qwen3.8-Flash-Next with `spec_decode_fast_paths`) now build `HostInputs` and run `_pad_inputs`/`_build_inputs`/`_record_iter_states` on every steady step. This is a potential host-time regression, and the author should report before/after host time per steady step.",
+      "evidence_comment_ids": [
+        4690348758
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "unclear",
+      "implementation_evidence": "The commit \"Preserve lightweight steady MTP input preparation\" (4169189) may relate, but no measurement or reply is present.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22370",
+      "pr": 22370
+    },
+    {
+      "issue_id": "nv-pr22370::csa2-swa-live-stale-bounds",
+      "source": "human_runtime",
+      "author_login": "zongfeijing",
+      "path": "tensorrt_llm/_torch/attention/backends/sparse/csa2/cache_manager.py",
+      "claim": "swa_live bounds can be stale: a direct prepare writing through a retained view of a published destination bypasses the manager's _block_offsets_live tracker. Re-publishing into that destination then leaves previous request page IDs in columns the SWA slot kernel treats as mapped. Metadata should invalidate the bounds for overlapping storage on writes through a published view.",
+      "evidence_comment_ids": [
+        4691480597
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Commit 503afdd1 'Invalidate published SWA bounds on metadata writes' matches the requested fix.",
+      "priority": "P1",
+      "qualifying": true,
+      "snap_id": "nv-pr22370",
+      "pr": 22370
+    },
+    {
+      "issue_id": "nv-pr22370::steady-mtp-prepare-eager-only-cost",
+      "source": "human_runtime",
+      "author_login": "zongfeijing",
+      "path": "tensorrt_llm/_torch/pyexecutor/engine/runners/decoder/inputs.py",
+      "claim": "With cuda_graph_config=None, SteadyMtpPrepare is still constructed on an opted-in DeepSeek-V4.1 worker. It allocates the host slab ring and warms Triton variants, which an eager-only worker can never use. The stager allocation and warm-up should be skipped when decode graphs are disabled.",
+      "evidence_comment_ids": [
+        4691480608
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "unclear",
+      "implementation_evidence": "No commit message clearly addresses skipping the stager allocation or warm-up when CUDA graphs are disabled. Commit 4169189b is about preserving lightweight steady MTP input preparation, which is a different concern.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22370",
+      "pr": 22370
+    }
+  ],
+  "qualifying": [
+    {
+      "issue_id": "nv-pr22370::csa2-shared-rows-upload-cross-stream-race",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/attention/backends/sparse/csa2/cache_manager.py",
+      "claim": "_convert_all_rows overwrites the shared _device_batch_rows buffer (and bounds) on a different stream before the previous kernel that reads it has finished; the full path needs an event handoff like the partial path.",
+      "evidence_comment_ids": [
+        4643435375
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "liji-nv replied that CSA2 now waits on the previous conversion's event before reusing the shared buffers, records the event after kernel launch, and added test_full_conversions_order_shared_row_upload_across_streams (fix commit 5fa9f18238).",
+      "priority": "P1",
+      "qualifying": true,
+      "snap_id": "nv-pr22370",
+      "pr": 22370
+    },
+    {
+      "issue_id": "nv-pr22370::engram-pending-seeds-deleted-before-refresh-queued",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/modules/engram/engram.py",
+      "claim": "The loop over _pending_history_seeds deletes valid seeds before raising on an invalid one, so a retry after correcting the bad seed loses the first request's prompt lookback. Seeds should be validated first and consumed only after the refresh is queued.",
+      "evidence_comment_ids": [
+        4643435384
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "liji-nv replied that the refresh plan validates all pending seeds before reserving rows and consumes them only after the refresh kernel is queued; added a regression that rejects the second seed and retries.",
+      "priority": "P1",
+      "qualifying": true,
+      "snap_id": "nv-pr22370",
+      "pr": 22370
+    },
+    {
+      "issue_id": "nv-pr22370::kv-resume-clears-kept-growth-slack",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/pyexecutor/kv_cache/kv_cache_manager_v2.py",
+      "claim": "_resume_and_restore clears _kept_growth_slack although the resumed cache keeps its capacity, so surplus slots are never returned and capacity stays one block-boundary slot too high across repeated suspensions.",
+      "evidence_comment_ids": [
+        4643435409
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "liji-nv replied that resume now leaves _kept_growth_slack for the next generation update and added test_kept_growth_slack_is_returned_after_suspend_resume.",
+      "priority": "P1",
+      "qualifying": true,
+      "snap_id": "nv-pr22370",
+      "pr": 22370
+    },
+    {
+      "issue_id": "nv-pr22370::steady-mtp-requires-cuda-graph",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/pyexecutor/engine/runners/decoder/runner.py",
+      "claim": "The steady-MTP eligibility property returns true even when `cuda_graph_config=None`. Eager metadata cannot seed a steady record, so the sampler adds a side-stream scatter dependency that full prepare must wait on every speculative step. The property should require an enabled CUDA graph runner so eager decode keeps the main-stream store path.",
+      "evidence_comment_ids": [
+        4662783608
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "CodeRabbit marked the comment \"Addressed in commit efe9a84\". The PR history also contains the commit \"Gate steady sampler stores on decode graphs\".",
+      "priority": "P1",
+      "qualifying": true,
+      "snap_id": "nv-pr22370",
+      "pr": 22370
+    },
+    {
+      "issue_id": "nv-pr22370::csa2-steady-page-checks-debug-only",
+      "source": "human_runtime",
+      "author_login": "heyuhhh",
+      "path": "tensorrt_llm/_torch/attention/backends/sparse/csa2/metadata.py",
+      "claim": "Steady decode no longer runs _check_swa_write_pages/_check_owner_pages for rows that crossed a page outside debug mode. A bad or unmapped page could therefore be written silently, since an invalid write slot makes the device skip the write. The reviewer asks what the checks cost and what happens without them.",
+      "evidence_comment_ids": [
+        4677817261
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "The author replied 'Fixed in 333778263f'. Steady decode now validates the writable SWA, GLOBAL and compressor-state pages for every changed or joining row before replay. The reply gives the measured per-step cost. The fix commit is not in the listed commits, so the evidence is the author's reply only.",
+      "priority": "P1",
+      "qualifying": true,
+      "snap_id": "nv-pr22370",
+      "pr": 22370
+    },
+    {
+      "issue_id": "nv-pr22370::autouse-steady-page-checks-flag",
+      "source": "human_runtime",
+      "author_login": "heyuhhh",
+      "path": "tests/unittest/conftest.py",
+      "claim": "The autouse fixture forces `_STEADY_PAGE_CHECKS = True` for every unit test, while the production default is False and takes different branches (joined-row check in prepare_csa2, checks in _refresh_steady_page_tables). No test exercises the production configuration, so the tests miss production-path bugs.",
+      "evidence_comment_ids": [
+        4677935217
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied that commit 333778263f makes production refresh validate changed and joining rows directly, and removed the autouse override and the flag, so the steady walks now run the production checks.",
+      "priority": "P1",
+      "qualifying": true,
+      "snap_id": "nv-pr22370",
+      "pr": 22370
+    },
+    {
+      "issue_id": "nv-pr22370::csa2-swa-live-stale-bounds",
+      "source": "human_runtime",
+      "author_login": "zongfeijing",
+      "path": "tensorrt_llm/_torch/attention/backends/sparse/csa2/cache_manager.py",
+      "claim": "swa_live bounds can be stale: a direct prepare writing through a retained view of a published destination bypasses the manager's _block_offsets_live tracker. Re-publishing into that destination then leaves previous request page IDs in columns the SWA slot kernel treats as mapped. Metadata should invalidate the bounds for overlapping storage on writes through a published view.",
+      "evidence_comment_ids": [
+        4691480597
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Commit 503afdd1 'Invalidate published SWA bounds on metadata writes' matches the requested fix.",
+      "priority": "P1",
+      "qualifying": true,
+      "snap_id": "nv-pr22370",
+      "pr": 22370
+    }
+  ],
+  "parse_error": false,
+  "chunked": true,
+  "usage_chunk_sum": {
+    "prompt_tokens": 34741,
+    "completion_tokens": 9314
+  }
+}

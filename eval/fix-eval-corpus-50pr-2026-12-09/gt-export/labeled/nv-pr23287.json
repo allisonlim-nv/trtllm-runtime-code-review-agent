@@ -1,0 +1,123 @@
+{
+  "pr": 23287,
+  "n_eligible_comments": 5,
+  "n_issues": 5,
+  "n_implemented": 5,
+  "issues": [
+    {
+      "issue_id": "nv-pr23287::fused-route-silent-decline-on-short-mask",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/_torch/modules/kimi_k3_mla/kimi_k3_mla_attention.py",
+      "claim": "The fused-route decline depends on the per-rank zero_kv_mask. If it fires on one rank, that rank falls back to the FIFO all-to-all while its peers launch the fused kernel and spin on its cells, causing a hang. A silent `return None` is the worst outcome; it should assert or raise, and the short_mask test should expect the error.",
+      "evidence_comment_ids": [
+        4788747817,
+        4789760905
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'fixed in f5e8d24dd2': a mask that does not cover the step's rows now raises ValueError before launch. The short_mask decline case was removed and a test now expects the error. Commit f5e8d24dd2 is in the commits list.",
+      "priority": "P1",
+      "snap_id": "nv-pr23287",
+      "pr": 23287
+    },
+    {
+      "issue_id": "nv-pr23287::cuda-graph-slot-sequence-multi-stack",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/_torch/modules/kimi_k3_mla/kimi_k3_mla_attention.py",
+      "claim": "The workspace slot is baked into the CUDA graph at capture from runtime last_slot/last_position state. If two stacks share a workspace, replay can push the same slot twice in a row. Either derive slots from static per-layer state or assert the single-stack assumption and fix the next_slot docstring.",
+      "evidence_comment_ids": [
+        4788747826,
+        4789761486
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied that the two-stack case is not reachable today. f5e8d24dd2 keeps workspaces per Helix mapping object, so each model gets its own buffers and slot sequence. The next_slot docstring now states the one-stack assumption, and new tests were added (per-model workspace table, 4-rank captured-replay test). The runtime slot rule was kept rather than adding an assert or static slots.",
+      "priority": "P1",
+      "snap_id": "nv-pr23287",
+      "pr": 23287
+    },
+    {
+      "issue_id": "nv-pr23287::output-gate-flag-set-before-run",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/_torch/modules/kimi_k3_mla/kimi_k3_mla_attention.py",
+      "claim": "dsa_packed_gate_out is cleared and _output_gate_fused is set before workspace.run. If run raises, the flag stays set and a later _apply_output_gate skips the gate for an output that was never gated. Both should be set after run returns.",
+      "evidence_comment_ids": [
+        4788747836,
+        4789761970
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in f5e8d24dd2: gate logits are read before the launch, and dsa_packed_gate_out=None and _output_gate_fused=True are set only after workspace.run returns. Test test_k31_route_keeps_the_gate_pending_when_the_launch_fails was added.",
+      "priority": "P1",
+      "snap_id": "nv-pr23287",
+      "pr": 23287
+    },
+    {
+      "issue_id": "nv-pr23287::stale-cached-v-weight-after-rebind",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/_torch/modules/kimi_k3_mla/kimi_k3_mla_attention.py",
+      "claim": "The module caches a view or clone of helix_v_b_proj_full for its lifetime. If _bind_helix_v_up_weight rebinds the weight, the fused kernel keeps reading the old weight while the generic path reads the new one. The cache should be invalidated or checked by identity before reuse.",
+      "evidence_comment_ids": [
+        4788747845,
+        4789762469
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in f5e8d24dd2 with an identity check: _helix_fused_v_source remembers the source weight and the slice is retaken when helix_v_b_proj_full is a different tensor. Test test_k31_route_follows_the_v_weight_the_module_holds was added.",
+      "priority": "P1",
+      "snap_id": "nv-pr23287",
+      "pr": 23287
+    },
+    {
+      "issue_id": "nv-pr23287::setup-failure-warning-message",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/_torch/modules/kimi_k3_mla/helix_fused_value.py",
+      "claim": "When fused setup fails, peer ranks log only 'another rank'. The warning should include the group key (cp size, heads) and say that TRTLLM_K31_HELIX_FUSED_VALUE_MAX_M is now ignored, so benchmarkers can tell they are measuring generic-path numbers.",
+      "evidence_comment_ids": [
+        4788747854,
+        4789762879
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Done in f5e8d24dd2: every rank now logs cp size, rank and heads, and states that TRTLLM_K31_HELIX_FUSED_VALUE_MAX_M is ignored and the generic path serves every step.",
+      "priority": "P2",
+      "snap_id": "nv-pr23287",
+      "pr": 23287
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 1801,
+    "prompt_tokens": 8427,
+    "total_tokens": 10228,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "text_tokens": 1801
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 8423,
+      "cache_creation_tokens": 8423,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 8423,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 8423,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

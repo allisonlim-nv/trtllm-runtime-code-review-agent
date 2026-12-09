@@ -1,0 +1,173 @@
+{
+  "pr": 22878,
+  "n_eligible_comments": 10,
+  "n_issues": 9,
+  "n_qualifying": 0,
+  "issues": [
+    {
+      "issue_id": "nv-pr22878::loader-failure-test-host-release",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/pyexecutor/model_loader.py",
+      "claim": "No test covers ModelLoader.load failure path calling release_host_resident_weights (including when localized MoE release raises or host release raises).",
+      "evidence_comment_ids": [
+        4690101583
+      ],
+      "kind": null,
+      "runtime_related": false,
+      "implemented": "unclear",
+      "implementation_evidence": "The final code appears to have moved release out of the loader (commits simplify failed-construction release); no evidence the suggested test was added.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22878",
+      "pr": 22878
+    },
+    {
+      "issue_id": "nv-pr22878::model-engine-ctor-failure-leak",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/pyexecutor/py_executor_creator.py",
+      "claim": "If ModelEngine.__init__ fails after _load_model, the engine is never registered for rollback, so the loaded model and host tables leak.",
+      "evidence_comment_ids": [
+        4690101591
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "no",
+      "implementation_evidence": "Author replied this is out of scope and will be a follow-up; bot's 'addressed' marker is not supported by the author's reply.",
+      "priority": "P1",
+      "qualifying": false,
+      "snap_id": "nv-pr22878",
+      "pr": 22878
+    },
+    {
+      "issue_id": "nv-pr22878::test-weights-close-table-finally",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/modeling_v2/models/qwen4_exp/qwen3_8_flash_next_fp8__sm_10x__default/test_weights.py",
+      "claim": "Test allocates a node table that leaks broker threads and host chunks if an assertion fails; close it in finally.",
+      "evidence_comment_ids": [
+        4690101595
+      ],
+      "kind": null,
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Bot marked addressed in commits a38e161 to 7133c0b.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22878",
+      "pr": 22878
+    },
+    {
+      "issue_id": "nv-pr22878::test-exercise-production-registration",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/pyexecutor/py_executor_creator.py",
+      "claim": "Regression test replaces _create_py_executor and appends the engine itself, so it passes even if production engine registration is removed.",
+      "evidence_comment_ids": [
+        4692720933
+      ],
+      "kind": null,
+      "runtime_related": false,
+      "implemented": "unclear",
+      "implementation_evidence": "Commit 340c54d reworked the test and slot but unclear whether it exercises production registration.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22878",
+      "pr": 22878
+    },
+    {
+      "issue_id": "nv-pr22878::test-release-callback-raises",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/pyexecutor/py_executor_creator.py",
+      "claim": "No test covers a release callback that raises while preserving the original construction exception.",
+      "evidence_comment_ids": [
+        4692720944,
+        4693254185
+      ],
+      "kind": null,
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "340c54d4 parametrized the test over failing sync and failing hook, checking logging and same RuntimeError propagation.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22878",
+      "pr": 22878
+    },
+    {
+      "issue_id": "nv-pr22878::test-sync-before-release-order",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/pyexecutor/py_executor_creator.py",
+      "claim": "Regression test does not assert that CUDA synchronize occurs before host-weight release.",
+      "evidence_comment_ids": [
+        4692720954
+      ],
+      "kind": null,
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "340c54d4 test pins the '[synchronize]' case, covering ordering/skip behavior on sync.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22878",
+      "pr": 22878
+    },
+    {
+      "issue_id": "nv-pr22878::hooks-skipped-when-sync-raises",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/pyexecutor/py_executor_creator.py",
+      "claim": "Release hooks are skipped if torch.cuda.synchronize raises (sticky CUDA error), leaking broker threads and fds; hooks should run anyway.",
+      "evidence_comment_ids": [
+        4693254152
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "no",
+      "implementation_evidence": "Author declined: unmapping after failed sync is unsafe; split hook deferred to follow-up.",
+      "priority": "P1",
+      "qualifying": false,
+      "snap_id": "nv-pr22878",
+      "pr": 22878
+    },
+    {
+      "issue_id": "nv-pr22878::reuse-localized-release-walk",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/pyexecutor/py_executor_creator.py",
+      "claim": "Duplicate model.modules() walk; release the table via release_localized_moe_weights so it also covers post_load_weights failures.",
+      "evidence_comment_ids": [
+        4693254165
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "no",
+      "implementation_evidence": "Author declined as too wide; post_load_weights failure left to follow-up.",
+      "priority": "P1",
+      "qualifying": false,
+      "snap_id": "nv-pr22878",
+      "pr": 22878
+    },
+    {
+      "issue_id": "nv-pr22878::single-model-engine-slot",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/pyexecutor/py_executor_creator.py",
+      "claim": "Only one ModelEngine is built per call; hold a single ModelEngine|None instead of a list and drop the loop in _release_host_resident_weights.",
+      "evidence_comment_ids": [
+        4693254177
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author: done in 340c54d4, replaced list with a one-entry slot.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22878",
+      "pr": 22878
+    }
+  ],
+  "qualifying": [],
+  "parse_error": false
+}

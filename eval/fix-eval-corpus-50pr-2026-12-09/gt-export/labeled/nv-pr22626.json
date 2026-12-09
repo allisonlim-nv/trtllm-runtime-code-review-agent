@@ -1,0 +1,303 @@
+{
+  "pr": 22626,
+  "n_eligible_comments": 15,
+  "n_issues": 15,
+  "n_implemented": 15,
+  "issues": [
+    {
+      "issue_id": "nv-pr22626::detect-and-parse-drops-valid-calls-on-malformed-json",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/serve/tool_parser/inkling_tool_parser.py",
+      "claim": "detect_and_parse discards the calls already collected when a later invocation has malformed JSON. JSON errors should be handled inside the match loop so only the malformed invocation is skipped.",
+      "evidence_comment_ids": [
+        4626237824,
+        4627394019
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied \"Addressed in c5b4a9941f\"; CodeRabbit marked it addressed in commits 026a918 to 7144644.",
+      "priority": "P1",
+      "snap_id": "nv-pr22626",
+      "pr": 22626
+    },
+    {
+      "issue_id": "nv-pr22626::streaming-trailing-partial-control-token-text-lost",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/serve/tool_parser/inkling_tool_parser.py",
+      "claim": "Ordinary text held back as a partial control-token prefix (e.g. a trailing '<') stays in _buffer and is never returned at end of stream. finish() should emit it, while still withholding unfinished headers, control tokens and tool payloads.",
+      "evidence_comment_ids": [
+        4626237834,
+        4627394644
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied \"Addressed in c5b4a9941f\".",
+      "priority": "P2",
+      "snap_id": "nv-pr22626",
+      "pr": 22626
+    },
+    {
+      "issue_id": "nv-pr22626::streaming-announces-call-before-payload-validated",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/serve/tool_parser/inkling_tool_parser.py",
+      "claim": "The streaming path emits the tool name before _tool_call_item validates the arguments. A rejected payload such as non-object args cannot withdraw the name, so the announcement must wait until validation succeeds.",
+      "evidence_comment_ids": [
+        4626237844,
+        4627395275
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "CodeRabbit marked it addressed in commit c5b4a99; author replied \"Addressed in c5b4a9941f\".",
+      "priority": "P1",
+      "snap_id": "nv-pr22626",
+      "pr": 22626
+    },
+    {
+      "issue_id": "nv-pr22626::rejected-call-discards-rest-of-increment",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/serve/tool_parser/inkling_tool_parser.py",
+      "claim": "The rejection branch sets _buffer = \"\", dropping valid invocations that follow a rejected call in the same increment. Only the rejected invocation should be dropped, and the remainder parsed in the same call.",
+      "evidence_comment_ids": [
+        4626237848,
+        4627395888
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "CodeRabbit marked it addressed in commit c5b4a99; author replied \"Addressed in c5b4a9941f\".",
+      "priority": "P1",
+      "snap_id": "nv-pr22626",
+      "pr": 22626
+    },
+    {
+      "issue_id": "nv-pr22626::tool-parser-test-missing-cpu-only-marker",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/serve/tool_parser/test_inkling_tool_parser.py",
+      "claim": "The test module is listed in l0_cpu.yml but lacks pytest.mark.cpu_only, so the CPU-stage conftest ignores it and regressions are never collected there.",
+      "evidence_comment_ids": [
+        4626237857,
+        4627396478
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "CodeRabbit marked it addressed in commit 8db6883; author replied \"Addressed in c5b4a9941f\".",
+      "priority": "P2",
+      "snap_id": "nv-pr22626",
+      "pr": 22626
+    },
+    {
+      "issue_id": "nv-pr22626::streaming-call-announced-before-end-message",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/serve/tool_parser/inkling_tool_parser.py",
+      "claim": "A call is announced once the JSON is complete, before <|end_message|> arrives. Trailing garbage in a later increment then leaves a malformed invocation already emitted, unlike batch parsing. The parser should wait for the delimiter and validate the whole payload.",
+      "evidence_comment_ids": [
+        4627473435,
+        4633056245
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied \"Addressed in 8db6883cfc\"; CodeRabbit marked it addressed in commit b79fc75.",
+      "priority": "P1",
+      "snap_id": "nv-pr22626",
+      "pr": 22626
+    },
+    {
+      "issue_id": "nv-pr22626::test-both-calls-in-last-increment-weak-assertion",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/llmapi/test_inkling_tool_parser.py",
+      "claim": "The test merges first.calls, last.calls and tail.calls, so it passes when a call is deferred to finish(). It should assert that tail is empty and check both calls directly in last.calls.",
+      "evidence_comment_ids": [
+        4627473447,
+        4633056740
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied \"Addressed in 8db6883cfc\".",
+      "priority": "P2",
+      "snap_id": "nv-pr22626",
+      "pr": 22626
+    },
+    {
+      "issue_id": "nv-pr22626::test-unfinished-invocation-ignores-streamed-calls",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/serve/tool_parser/test_inkling_tool_parser.py",
+      "claim": "The unfinished-invocation test ignores streamed.calls, so a parser that announces the tool name early passes. Both streamed.calls and tail.calls should be asserted empty.",
+      "evidence_comment_ids": [
+        4627473458,
+        4633057337
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied \"Addressed in 8db6883cfc\".",
+      "priority": "P2",
+      "snap_id": "nv-pr22626",
+      "pr": 22626
+    },
+    {
+      "issue_id": "nv-pr22626::batch-path-keeps-trailing-tool-header",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/serve/tool_parser/inkling_tool_parser.py",
+      "claim": "In the no-call batch path, 'answer <|message_model|>f' returns 'answer f', while streaming returns 'answer '. The batch path should discard the trailing header via _split_trailing_tool_header().",
+      "evidence_comment_ids": [
+        4636051683,
+        4649216696
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied that the no-invocation path now splits off a trailing header, with a new _ONE_SHOT_EQUALS_STREAMING case, in 026a918ae3.",
+      "priority": "P2",
+      "snap_id": "nv-pr22626",
+      "pr": 22626
+    },
+    {
+      "issue_id": "nv-pr22626::sampling-params-eos-merge-test-coverage",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/sampling_params.py",
+      "claim": "The new tests do not cover merging config EOS with existing stop tokens. A case is needed with stops [8,42], model EOS [7,8,9,9] and generation-config EOS [9,10], asserting end_id, stop_token_ids and _get_stop_words().",
+      "evidence_comment_ids": [
+        4649002605,
+        4649216432
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author added test_setup_merges_both_eos_lists_into_existing_stop_tokens, \"Addressed in 71446440a9\".",
+      "priority": "P2",
+      "snap_id": "nv-pr22626",
+      "pr": 22626
+    },
+    {
+      "issue_id": "nv-pr22626::oneshot-vs-streaming-text-after-call-mismatch",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/serve/tool_parser/inkling_tool_parser.py",
+      "claim": "detect_and_parse returns only the text before the first call, while _parse_step keeps emitting text after a consumed call. Streaming and non-streaming clients therefore see different content for identical output, so one contract must be picked and pinned with a test.",
+      "evidence_comment_ids": [
+        4634118274,
+        4635999650
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied \"Addressed in b79fc75d2a\".",
+      "priority": "P1",
+      "snap_id": "nv-pr22626",
+      "pr": 22626
+    },
+    {
+      "issue_id": "nv-pr22626::config-eos-fallback-ignores-text-config",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/sampling_params.py",
+      "claim": "The EOS fallback reads only the top-level eos_token_id. Multimodal configs nest it under text_config, so such a VLM checkpoint would warn and run to max_tokens. It should walk [config, config.text_config] as _get_decoder_start_token_id does.",
+      "evidence_comment_ids": [
+        4634118289,
+        4636000175
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied \"Addressed in b79fc75d2a\".",
+      "priority": "P1",
+      "snap_id": "nv-pr22626",
+      "pr": 22626
+    },
+    {
+      "issue_id": "nv-pr22626::reasoning-parser-drops-unmapped-content-markers",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/llmapi/reasoning_parser.py",
+      "claim": "Content markers missing from the map (<|content_xml|>, <|content_tool_error|>, <|content_image|>) are treated as headers and their payload is discarded. <|content_xml|> is model-authored payload, so it should be routed to content as in SGLang, or the omission should be documented.",
+      "evidence_comment_ids": [
+        4634118307,
+        4636000822
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied \"Addressed in b79fc75d2a\".",
+      "priority": "P2",
+      "snap_id": "nv-pr22626",
+      "pr": 22626
+    },
+    {
+      "issue_id": "nv-pr22626::tool-parser-header-name-leaks-into-text",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/serve/tool_parser/inkling_tool_parser.py",
+      "claim": "When the header after <|message_model|> carries a control token, _clean_normal_text leaves the header name behind ('<|message_model|>f<|content_text|>hello<|end_message|>' streams as 'fhello') with --tool_parser inkling alone. The assumption should be stated in a comment, or the trailing header name stripped.",
+      "evidence_comment_ids": [
+        4634118326,
+        4636001218
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied \"Addressed in b79fc75d2a\".",
+      "priority": "P2",
+      "snap_id": "nv-pr22626",
+      "pr": 22626
+    },
+    {
+      "issue_id": "nv-pr22626::no-eos-warning-logged-every-request",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/sampling_params.py",
+      "claim": "_setup runs once per request, so the no-EOS warning is logged on every request. It should use logger.warning_once with a key (non-blocking).",
+      "evidence_comment_ids": [
+        4670677967,
+        4759141582
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied \"Addressed in 7d83b4f4e6 and a78b2f80fa\".",
+      "priority": "P2",
+      "snap_id": "nv-pr22626",
+      "pr": 22626
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 4737,
+    "prompt_tokens": 53402,
+    "total_tokens": 58139,
+    "completion_tokens_details": {
+      "reasoning_tokens": 782,
+      "text_tokens": 3955
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 53398,
+      "cache_creation_tokens": 53398,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 53398,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 53398,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

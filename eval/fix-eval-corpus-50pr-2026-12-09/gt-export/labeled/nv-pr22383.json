@@ -1,0 +1,546 @@
+{
+  "pr": 22383,
+  "n_eligible_comments": 30,
+  "n_issues": 28,
+  "n_implemented": 26,
+  "issues": [
+    {
+      "issue_id": "nv-pr22383::build-threads-affinity-llguidance-gil",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/_torch/pyexecutor/guided_decoder.py",
+      "claim": "The build-pool speedup is only benchmarked for xgrammar, so llguidance may hold the GIL and make the pool pure overhead. Also os.cpu_count() ignores cgroup/affinity limits and every rank creates its own pool, so use sched_getaffinity and account for ranks per node.",
+      "evidence_comment_ids": [
+        4622162374,
+        4747126501
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: default thread count is now min(16, usable CPUs / ranks) using os.sched_getaffinity, plus llguidance serial vs 16-thread numbers (49.0 vs 26.6 ms/step) showing the pool is not overhead.",
+      "priority": "P1",
+      "snap_id": "nv-pr22383",
+      "pr": 22383
+    },
+    {
+      "issue_id": "nv-pr22383::pool-map-on-cuda-callback-gil-deadlock",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/_torch/pyexecutor/guided_decoder.py",
+      "claim": "CapturableGuidedDecoder.build is a hostfunc, so pool.map blocks the CUDA callback thread while workers need the GIL. This risks a deadlock with overlap scheduler and CUDA graphs under load. Either show it was exercised or default to serial on the capturable path.",
+      "evidence_comment_ids": [
+        4622162387,
+        4747126931
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "no",
+      "implementation_evidence": "Author answered with benchmark evidence (no hangs, pool.map waits with the GIL released) and made no code change in response.",
+      "priority": "P1",
+      "snap_id": "nv-pr22383",
+      "pr": 22383
+    },
+    {
+      "issue_id": "nv-pr22383::util-kv-budget-policy-out-of-scope",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/_torch/pyexecutor/_util.py",
+      "claim": "The _util.py change alters the KV budget policy for every windowed drafter, can take up to half the slope budget from the target KV cache, and has only synthetic-size tests. It is unrelated to guided decoding and belongs in its own PR.",
+      "evidence_comment_ids": [
+        4622162389,
+        4747127408,
+        4760843805,
+        4765649489,
+        4778200131
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author narrowed it in 9b66673, reverted _util.py to main in b76a14d, and in 8fc39ef the PR no longer touches _util.py or the KV cache manager.",
+      "priority": "P1",
+      "snap_id": "nv-pr22383",
+      "pr": 22383
+    },
+    {
+      "issue_id": "nv-pr22383::dsv4-embedded-worker-rollback-test",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/_torch/speculative/dspark.py",
+      "claim": "The default DSv4 embedded-worker path (unmasked draft then rollback_rejected_batch, with guided_draft_loop off) has no test. Add one asserting rollback runs exactly once with the loop off and never with it on.",
+      "evidence_comment_ids": [
+        4622162396,
+        4735499747,
+        4747127890,
+        4747135286
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author added test_forward_guided_batch_rolls_back_exactly_once_unless_the_draft_loop_ran for the DSv4 embedded worker (rollback once with loop off, never with it on).",
+      "priority": "P2",
+      "snap_id": "nv-pr22383",
+      "pr": 22383
+    },
+    {
+      "issue_id": "nv-pr22383::chain-sampling-unmasked-q-test",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tests/unittest/_torch/speculative/test_chain_speculative_sampling_op.py",
+      "claim": "The test masks both q and p, so out-of-support rejection is never exercised. The shipped default is q unmasked and p masked, so add a variant with trial tokens from the unmasked q.",
+      "evidence_comment_ids": [
+        4622162402,
+        4747128317
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author added test_unmasked_proposal_with_grammar_masked_target_stays_lossless (q unmasked, p masked).",
+      "priority": "P2",
+      "snap_id": "nv-pr22383",
+      "pr": 22383
+    },
+    {
+      "issue_id": "nv-pr22383::integration-test-guided-draft-loop-case",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tests/integration/defs/accuracy/test_llm_api_pytorch.py",
+      "claim": "Neither integration parametrization sets guided_draft_loop=True, so the shipped opt-in loop has only fake-decoder coverage. Add a GPU case or drop the field.",
+      "evidence_comment_ids": [
+        4622162410,
+        4747128748
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author added a third case rejection_draft_loop (guided_draft_loop=True) to test_dspark_guided_decoding, plus a real-matcher unit test.",
+      "priority": "P2",
+      "snap_id": "nv-pr22383",
+      "pr": 22383
+    },
+    {
+      "issue_id": "nv-pr22383::guided-sample-k-invariant-assert",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/_torch/speculative/dflash.py",
+      "claim": "The K == max_draft_len invariant is gated at only one of two call sites, so it should live with _sample_draft_tokens_guided as an assert or comment.",
+      "evidence_comment_ids": [
+        4622162416,
+        4747129190
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author added an assert in _sample_draft_tokens_guided that K equals the guided decoder's max_num_draft_tokens.",
+      "priority": "P2",
+      "snap_id": "nv-pr22383",
+      "pr": 22383
+    },
+    {
+      "issue_id": "nv-pr22383::rank-split-world-size-mismatch-raise",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/_torch/pyexecutor/guided_decoder.py",
+      "claim": "When the MPI world size differs from tensor_parallel_size, the rank-split flag is silently dropped with a warning. This is inconsistent with the multi-node case, which raises, and with the docs. Raise or document it.",
+      "evidence_comment_ids": [
+        4794114572,
+        4809051713
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author: it now raises a ValueError when the job has ranks other than the TP group (b10dc00420).",
+      "priority": "P2",
+      "snap_id": "nv-pr22383",
+      "pr": 22383
+    },
+    {
+      "issue_id": "nv-pr22383::local-ranks-env-fallback",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/_torch/pyexecutor/guided_decoder.py",
+      "claim": "If none of the launcher env vars is set, _local_ranks returns 1 and each rank oversizes its native pool. Confirm OMPI_COMM_WORLD_LOCAL_SIZE is set for MPIPoolExecutor-spawned workers, otherwise use mapping.tp_size.",
+      "evidence_comment_ids": [
+        4794114577,
+        4809051868
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "no",
+      "implementation_evidence": "Author confirmed that MPIPoolExecutor workers see OMPI_COMM_WORLD_LOCAL_SIZE, so no tp_size fallback was added and no code change was needed.",
+      "priority": "P2",
+      "snap_id": "nv-pr22383",
+      "pr": 22383
+    },
+    {
+      "issue_id": "nv-pr22383::llguidance-workaround-version-gate",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/_torch/pyexecutor/grammar_matcher.py",
+      "claim": "The llguidance rollback workaround adds an extra mask computation for every version, with nothing flagging when it becomes unnecessary. Gate it by version or add a test that fails when it is no longer needed, and link the upstream issue.",
+      "evidence_comment_ids": [
+        4794114582,
+        4809051991
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author: gated to llguidance 1.5 or later in b10dc00420, with a test that fails once a release fixes it (no upstream issue found to link).",
+      "priority": "P2",
+      "snap_id": "nv-pr22383",
+      "pr": 22383
+    },
+    {
+      "issue_id": "nv-pr22383::build-native-empty-jobs-early-return",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/_torch/pyexecutor/guided_decoder.py",
+      "claim": "jobs can be empty when every request returns None from _start_request, so the native fill runs on empty lists and may warn and start a cooldown for no reason. Return early.",
+      "evidence_comment_ids": [
+        4794114589,
+        4809052111
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author: fixed in b10dc00420, where _build_native returns early when no request has a row to fill.",
+      "priority": "P2",
+      "snap_id": "nv-pr22383",
+      "pr": 22383
+    },
+    {
+      "issue_id": "nv-pr22383::real-decoder-standalone-loop-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/speculative/dflash.py",
+      "claim": "There is no real-decoder regression test for the standalone enabled guided draft loop, so matcher-state errors from its skipped final rollback would go undetected.",
+      "evidence_comment_ids": [
+        4607620629,
+        4747130136
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author added test_guided_draft_loop_real_matcher.py using a real CapturableGuidedDecoder with an xgrammar matcher and checking matcher restoration.",
+      "priority": "P2",
+      "snap_id": "nv-pr22383",
+      "pr": 22383
+    },
+    {
+      "issue_id": "nv-pr22383::bitmask-test-uninitialized-rows",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/misc/test_guided_decoder_bitmask.py",
+      "claim": "The bitmask comparison reads uninitialized rows (torch.empty_like), so it can fail on allocator contents. Compare the enable masks first, then only the enabled rows.",
+      "evidence_comment_ids": [
+        4607620635,
+        4747130551
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author: fixed, so the enable masks are compared first and then only the rows they enable.",
+      "priority": "P2",
+      "snap_id": "nv-pr22383",
+      "pr": 22383
+    },
+    {
+      "issue_id": "nv-pr22383::bitmask-test-padding-bits",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/misc/test_guided_decoder_bitmask.py",
+      "claim": "The restrictiveness assertion can pass on padding bits above vocab size 257 without restricting any valid token.",
+      "evidence_comment_ids": [
+        4607620643,
+        4747130935
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author: fixed, so the assertion now checks a cleared bit of a real token id below the vocabulary size.",
+      "priority": "P2",
+      "snap_id": "nv-pr22383",
+      "pr": 22383
+    },
+    {
+      "issue_id": "nv-pr22383::parallel-build-failure-reporting-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/pyexecutor/guided_decoder.py",
+      "claim": "There is no test of failure reporting with parallel building (two failing requests across chunks and a healthy one, serial vs pooled).",
+      "evidence_comment_ids": [
+        4609012542,
+        4747131431
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author added test_build_failure_reporting_matches_between_serial_and_pool with 1 and 4 threads and row-parallel fills.",
+      "priority": "P2",
+      "snap_id": "nv-pr22383",
+      "pr": 22383
+    },
+    {
+      "issue_id": "nv-pr22383::tekken-vocab-size-uninitialized",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/pyexecutor/grammar_matcher.py",
+      "claim": "The constructor returns early for a ready (Tekken) tokenizer before setting _vocab_size, causing an AttributeError later when the matcher is used.",
+      "evidence_comment_ids": [
+        4735499686,
+        4747125112
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author: _vocab_size is now set before the early return, with a regression test that fails without the fix.",
+      "priority": "P1",
+      "snap_id": "nv-pr22383",
+      "pr": 22383
+    },
+    {
+      "issue_id": "nv-pr22383::schema-memo-unbounded-growth",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/pyexecutor/grammar_matcher.py",
+      "claim": "The AutoMatcherFactory schema classification memo (_bounded) has no eviction, so request-supplied schemas grow memory without bound (DoS).",
+      "evidence_comment_ids": [
+        4735499697,
+        4747132010,
+        4777389721
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author: the memo is now a 256-entry LRU keyed by SHA-1; later the auto backend and its memo were removed in c29d95a.",
+      "priority": "P2",
+      "snap_id": "nv-pr22383",
+      "pr": 22383
+    },
+    {
+      "issue_id": "nv-pr22383::llguidance-fallback-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/pyexecutor/grammar_matcher.py",
+      "claim": "No test covers fallback to xgrammar when LLGuidance rejects a qualifying schema, so a regression that returns a request error would pass.",
+      "evidence_comment_ids": [
+        4735499702,
+        4747132407
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author added test_auto_backend_falls_back_to_xgrammar_when_llguidance_rejects_a_schema.",
+      "priority": "P2",
+      "snap_id": "nv-pr22383",
+      "pr": 22383
+    },
+    {
+      "issue_id": "nv-pr22383::llguidance-strict-additional-properties",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/pyexecutor/grammar_matcher.py",
+      "claim": "Auto mode routes schemas to LLGuidance, where omitted additionalProperties means true, while xgrammar defaults to strict mode. The backends therefore allow different outputs and the fallback never triggers.",
+      "evidence_comment_ids": [
+        4735499711,
+        4747132813,
+        4777390041
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author: additionalProperties:false is now made explicit before routing to llguidance, with a parity test; later the auto backend was removed in c29d95a.",
+      "priority": "P2",
+      "snap_id": "nv-pr22383",
+      "pr": 22383
+    },
+    {
+      "issue_id": "nv-pr22383::split-begin-false-shared-row-writes",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/pyexecutor/guided_decoder.py",
+      "claim": "When split.begin() times out and returns False, _build still writes the shared bitmask rows. A peer that has not yet copied the previous batch can read the next batch's rows.",
+      "evidence_comment_ids": [
+        4735499726,
+        4747133603
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author: when begin() fails the batch fills into the local bitmask and the split is switched off, so no shared row is written.",
+      "priority": "P1",
+      "snap_id": "nv-pr22383",
+      "pr": 22383
+    },
+    {
+      "issue_id": "nv-pr22383::failed-rows-stale-enable-bits",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/pyexecutor/guided_decoder.py",
+      "claim": "When an async fill fails, or the exchange times out and _filled_rows is cleared, the rows' enable bits stay set. The GPU can then apply a stale mask from an earlier batch to failed requests.",
+      "evidence_comment_ids": [
+        4735499731,
+        4747133984,
+        4735499743,
+        4747134844
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author: a failed fill clears the row's enable bit, and the enable bits of failed rows are cleared with their tracking (_disable_rows).",
+      "priority": "P1",
+      "snap_id": "nv-pr22383",
+      "pr": 22383
+    },
+    {
+      "issue_id": "nv-pr22383::split-publish-timeout-blocks-later-batches",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/pyexecutor/guided_decoder.py",
+      "claim": "A publish_and_wait timeout leaves the done counter unmarked, so begin() fails permanently on every rank and the split exchange never recovers.",
+      "evidence_comment_ids": [
+        4735499739,
+        4747134397
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author: a timeout breaks the split on that rank for good, mark_done runs on every exit path, and a new test covers a missing peer not blocking the next batch.",
+      "priority": "P1",
+      "snap_id": "nv-pr22383",
+      "pr": 22383
+    },
+    {
+      "issue_id": "nv-pr22383::rank-owner-stale-row-after-fork-failure",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/pyexecutor/guided_decoder.py",
+      "claim": "If the row owner's matcher.fork() raises before the fill, the peer rank reads the previous batch's row with its old error flag and applies a stale mask. A current-batch marker is needed for each consumed row.",
+      "evidence_comment_ids": [
+        4735803993,
+        4747137274
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author: each row owner writes a per-batch tag even when fork() raises, and a reader treats a missing current tag as a failed row.",
+      "priority": "P1",
+      "snap_id": "nv-pr22383",
+      "pr": 22383
+    },
+    {
+      "issue_id": "nv-pr22383::rank-split-two-batch-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/pyexecutor/guided_decoder.py",
+      "claim": "There is no two-rank test of a successful split exchange across consecutive batches compared against an unsplit build.",
+      "evidence_comment_ids": [
+        4735803982,
+        4747136803
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author added test_rank_split_builds_the_unsplit_bitmask_over_two_batches (two ranks, two batches, with and without row-parallel fills).",
+      "priority": "P2",
+      "snap_id": "nv-pr22383",
+      "pr": 22383
+    },
+    {
+      "issue_id": "nv-pr22383::integration-test-assert-result-counts",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/integration/defs/accuracy/test_llm_api_pytorch.py",
+      "claim": "The integration test passes vacuously if guided or control outputs are empty or incomplete. Assert the result counts equal the prompt count before the regex checks.",
+      "evidence_comment_ids": [
+        4735499757,
+        4747135750
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author: the test now asserts len(guided) == len(prompts) and likewise for the control.",
+      "priority": "P2",
+      "snap_id": "nv-pr22383",
+      "pr": 22383
+    },
+    {
+      "issue_id": "nv-pr22383::mixed-backend-masks-enabled-assert",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/misc/test_guided_decoder_bitmask.py",
+      "claim": "The mixed-backend test passes even if token_mask_host is all zero. Return and assert the enable masks for both serial and pooled builds.",
+      "evidence_comment_ids": [
+        4735499769,
+        4747136277
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author: the test returns the enable masks and asserts all rows are enabled for both backends before comparing.",
+      "priority": "P2",
+      "snap_id": "nv-pr22383",
+      "pr": 22383
+    },
+    {
+      "issue_id": "nv-pr22383::schema-classifier-skips-annotations",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/pyexecutor/grammar_matcher.py",
+      "claim": "The schema walker treats examples (and similar annotation values) as subschemas, so auto mode may try LLGuidance for unbounded schemas.",
+      "evidence_comment_ids": [
+        4735803961,
+        4747133237
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author: the classifier now walks only validation keywords, not examples/default/const/enum, with a test.",
+      "priority": "P2",
+      "snap_id": "nv-pr22383",
+      "pr": 22383
+    },
+    {
+      "issue_id": "nv-pr22383::llguidance-eos-check-err",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/pyexecutor/grammar_matcher.py",
+      "claim": "After the scratch-mask computation, LLGuidance records errors without raising and is_stopped() is True in the error state. Accepting EOS can then return True before _check_err(), so the error goes unreported.",
+      "evidence_comment_ids": [
+        4745869457,
+        4747382295
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author: fixed in bb12f0d4ff, which calls _check_err() right after the scratch-mask computation, with a unit test that fails without it.",
+      "priority": "P2",
+      "snap_id": "nv-pr22383",
+      "pr": 22383
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 8633,
+    "prompt_tokens": 59850,
+    "total_tokens": 68483,
+    "completion_tokens_details": {
+      "reasoning_tokens": 1317,
+      "text_tokens": 7316
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 59846,
+      "cache_creation_tokens": 59846,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 59846,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 59846,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

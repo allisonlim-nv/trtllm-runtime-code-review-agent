@@ -1,0 +1,267 @@
+{
+  "pr": 22840,
+  "n_eligible_comments": 13,
+  "n_issues": 13,
+  "n_implemented": 13,
+  "issues": [
+    {
+      "issue_id": "nv-pr22840::unmonitored-test-independent-assertions",
+      "source": "coderabbit",
+      "author_login": "coderabbitai[bot]",
+      "path": "tests/unittest/_torch/pyexecutor/test_executor_memory_monitor_hooks.py",
+      "claim": "The unmonitored-record test builds its expected value with the same `unavailable_report` helper the worker uses. A wrong rank or status from that helper would still pass. The test should compare against literal dicts with the expected rank, status and reason.",
+      "evidence_comment_ids": [
+        4678400930,
+        4678524516
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Commit 46db6007 (\"Assert unmonitored rank records independently\"). The author replied that the test now specifies the expected records for ranks 0 and 1 directly. CodeRabbit marked it addressed in 46db600.",
+      "priority": "P2",
+      "snap_id": "nv-pr22840",
+      "pr": 22840
+    },
+    {
+      "issue_id": "nv-pr22840::api-stability-reference-llm-yaml",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/llmapi/llm.py",
+      "claim": "The `LLM.get_memory_report` signature and docstring changed, so `tests/unittest/api_stability/references/llm.yaml` needs `return_annotation: list[dict]` for the API stability test to pass.",
+      "evidence_comment_ids": [
+        4737025742,
+        4737736503
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied \"Fixed in 4a569deb85\", saying the API stability reference was updated to list[dict].",
+      "priority": "P1",
+      "snap_id": "nv-pr22840",
+      "pr": 22840
+    },
+    {
+      "issue_id": "nv-pr22840::render-use-captured-startup-metadata",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/memory/monitor/capture.py",
+      "claim": "`render()` and `render_summary()` re-read `startup` module globals instead of using the snapshot's `startup_steps`, `startup_plan` and `failed_stage`. After `startup.clear()`, `render_capture(snapshot)` diverges from `structured_report(snapshot)`.",
+      "evidence_comment_ids": [
+        4737025752,
+        4737736966
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Commit 4a569deb (\"Keep per-rank memory reports consistent with captured state\"). The author replied that both renderers now use startup metadata captured with the readings, and the startup test renders after clearing state.",
+      "priority": "P1",
+      "snap_id": "nv-pr22840",
+      "pr": 22840
+    },
+    {
+      "issue_id": "nv-pr22840::save-serialization-error-handling",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/memory/monitor/triggers.py",
+      "claim": "A serialization `TypeError` in `_save()` breaks its never-raises contract and can leave an empty file. It can also kill the periodic reporter thread, because `_PeriodicReporter._run()` does not guard `report_log_message`. `_save()` should serialize before opening the file and catch `TypeError`, and the loop needs a guard.",
+      "evidence_comment_ids": [
+        4737025757,
+        4737737430
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 4a569deb85. The writer serializes before opening the file and handles TypeError and ValueError. Periodic logging handles a bad record inside the loop. The test checks that no file is left behind.",
+      "priority": "P1",
+      "snap_id": "nv-pr22840",
+      "pr": 22840
+    },
+    {
+      "issue_id": "nv-pr22840::startup-steps-null-vs-empty",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/memory/monitor/capture.py",
+      "claim": "`structured_report` emits `[]` when `startup_steps` is None, which conflates \"not collected\" with \"0 steps recorded\". It should emit `None`.",
+      "evidence_comment_ids": [
+        4737025767,
+        4737737938
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 4a569deb85. Startup steps serialize as null when collection was not requested and as a list when requested. The distinction is documented.",
+      "priority": "P2",
+      "snap_id": "nv-pr22840",
+      "pr": 22840
+    },
+    {
+      "issue_id": "nv-pr22840::residual-flags-in-structured-report",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/memory/monitor/capture.py",
+      "claim": "`structured_report()` omits derived-entry information. Consumers cannot detect a negative residual or a `torch.reserved` upper bound. It should include `derived_entries` or explicit `residual_is_negative` and `residual_is_upper_bound` fields.",
+      "evidence_comment_ids": [
+        4737025773,
+        4737738418
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 4a569deb85. `residual_is_negative` and `residual_is_upper_bound` were added to the JSON record.",
+      "priority": "P2",
+      "snap_id": "nv-pr22840",
+      "pr": 22840
+    },
+    {
+      "issue_id": "nv-pr22840::copy-unattributed-sites",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/memory/monitor/capture.py",
+      "claim": "`snapshot.unattributed_sites` is returned by reference, so mutating the report dict mutates the frozen `MonitorCapture`. It should be shallow-copied, with None preserved.",
+      "evidence_comment_ids": [
+        4737025779,
+        4737738808
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 4a569deb85. The result owns a shallow copy and preserves null. The capture test mutates the returned map and checks the snapshot is intact.",
+      "priority": "P2",
+      "snap_id": "nv-pr22840",
+      "pr": 22840
+    },
+    {
+      "issue_id": "nv-pr22840::released-memory-plan-suppression-consistency",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/memory/monitor/capture.py",
+      "claim": "Structured report logic suppresses `startup_plan` on any zero-byte `released=True` entry, and does not match `render_summary()`'s released-memory check. The two should be consistent, or a released/sleep summary should be exposed.",
+      "evidence_comment_ids": [
+        4737025787,
+        4737739203
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 4a569deb85. Both renderers now use the same captured breakdown of released bytes. A zero-byte released pool keeps the plan visible, and positive released bytes suppress it. The startup test exercises both cases.",
+      "priority": "P2",
+      "snap_id": "nv-pr22840",
+      "pr": 22840
+    },
+    {
+      "issue_id": "nv-pr22840::startup-tagging-warning",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/memory/monitor/tagging.py",
+      "claim": "The `logger.warning` was removed when a supported snapshot has startup attributing no bytes. A silent startup-tagging failure no longer surfaces above INFO level, so the warning should be kept.",
+      "evidence_comment_ids": [
+        4737025796,
+        4737739699
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 4a569deb85. A warning is restored for a supported startup capture with no attributed bytes, using the tag readings already collected.",
+      "priority": "P2",
+      "snap_id": "nv-pr22840",
+      "pr": 22840
+    },
+    {
+      "issue_id": "nv-pr22840::export-structured-report-all",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/memory/monitor/capture.py",
+      "claim": "`structured_report` should be exported in `capture.__all__`.",
+      "evidence_comment_ids": [
+        4737025802,
+        4737740314
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 4a569deb85. `structured_report` was added to `capture.__all__`.",
+      "priority": "P2",
+      "snap_id": "nv-pr22840",
+      "pr": 22840
+    },
+    {
+      "issue_id": "nv-pr22840::triggers-all-and-docstrings",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/memory/monitor/triggers.py",
+      "claim": "`unavailable_report` and `report_log_message` are missing from `__all__` and lack docstrings describing parameters and return values.",
+      "evidence_comment_ids": [
+        4737025807,
+        4737740734
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 4a569deb85. Both were added to `triggers.__all__` and documented.",
+      "priority": "P2",
+      "snap_id": "nv-pr22840",
+      "pr": 22840
+    },
+    {
+      "issue_id": "nv-pr22840::report-now-overloads",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/memory/monitor/triggers.py",
+      "claim": "`report_now()` returns `dict | str | None`. It should have `@overload` signatures, or a split-out structured helper, so `on_demand` callers (`BaseWorker.get_memory_report`, `LLM.get_memory_report`, `RankReporter.gather`) narrow to `dict | None`.",
+      "evidence_comment_ids": [
+        4737025812,
+        4737741079
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 4a569deb85. A Literal overload was added for the three always-structured tags including on_demand. Dynamic tags and startup_failed keep the union return type.",
+      "priority": "P2",
+      "snap_id": "nv-pr22840",
+      "pr": 22840
+    },
+    {
+      "issue_id": "nv-pr22840::doc-failed-stage-clarification",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "docs/source/features/memory-monitor.md",
+      "claim": "The docs should clarify that `failed_stage` is populated only on non-OOM `startup_failed` JSON records. OOM startup failures emit text `.log` reports, and `on_demand` and `periodic` records always set it to null.",
+      "evidence_comment_ids": [
+        4737025817,
+        4737741479
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in 4a569deb85. The failed_stage field and file format are clarified in the user docs, covering non-OOM failures, startup OOMs as text, and null for periodic/on-demand records.",
+      "priority": "P2",
+      "snap_id": "nv-pr22840",
+      "pr": 22840
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 3530,
+    "prompt_tokens": 13735,
+    "total_tokens": 17265,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "text_tokens": 3530
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 13731,
+      "cache_creation_tokens": 13731,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 13731,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 13731,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

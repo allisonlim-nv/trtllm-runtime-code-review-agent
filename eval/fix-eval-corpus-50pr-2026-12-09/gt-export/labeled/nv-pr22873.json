@@ -1,0 +1,28 @@
+{
+  "pr": 22873,
+  "n_eligible_comments": 1,
+  "n_issues": 1,
+  "n_qualifying": 0,
+  "issues": [
+    {
+      "issue_id": "nv-pr22873::test-warning-dedup-real-logger",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/attention/test_rotary_embedding.py",
+      "claim": "The test replaces warning_once and calls the helper only once, so it cannot verify warning deduplication; it should call the helper twice with the real logger and assert a single warning.",
+      "evidence_comment_ids": [
+        4691730357
+      ],
+      "kind": "false",
+      "runtime_related": false,
+      "implemented": "unclear",
+      "implementation_evidence": "No author reply and no visible evidence that later commits changed the test; the second commit (covering Phi-4-multimodal and disaggregated) does not clearly address this.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22873",
+      "pr": 22873
+    }
+  ],
+  "qualifying": [],
+  "parse_error": false
+}

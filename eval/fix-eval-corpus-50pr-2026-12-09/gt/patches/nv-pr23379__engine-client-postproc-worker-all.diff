@@ -1,0 +1,10 @@
+--- a/tensorrt_llm/llmapi/engine_client/postproc_worker.py
++++ b/tensorrt_llm/llmapi/engine_client/postproc_worker.py
+@@ -33,6 +33,7 @@
+ __all__ = [
+     "PostprocWorker",
+     "PostprocWorkerConfig",
++    "postproc_worker_main",
+ ]
+ 
+ 

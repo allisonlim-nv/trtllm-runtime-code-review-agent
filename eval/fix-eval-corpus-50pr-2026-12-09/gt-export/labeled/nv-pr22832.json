@@ -1,0 +1,356 @@
+{
+  "pr": 22832,
+  "n_eligible_comments": 18,
+  "n_issues": 18,
+  "n_implemented": 17,
+  "issues": [
+    {
+      "issue_id": "nv-pr22832::stale-executor-consumes-incident",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/memory/monitor/triggers.py",
+      "claim": "notify_error checks the armed executor without holding the lock, then _failed_allocation_of consumes the global recorded failure without checking that _armed is unchanged. A stale executor's error can consume a replacement executor's OOM incident.",
+      "evidence_comment_ids": [
+        4676657131,
+        4677220748
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Addressed in 4c308b0fe8': the lookup checks the observed executor identity under _arm_lock before consuming, and publication checks it before claiming a report slot.",
+      "priority": "P1",
+      "snap_id": "nv-pr22832",
+      "pr": 22832
+    },
+    {
+      "issue_id": "nv-pr22832::match-incident-through-exception-cause",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/memory/monitor/triggers.py",
+      "claim": "A PyTorch OOM wrapped in an outer RuntimeError is classified as an OOM, but allocation matching sees only the outer message. The report gets an empty incident and loses the fault-time data.",
+      "evidence_comment_ids": [
+        4676657144,
+        4677221072
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Addressed in 4c308b0fe8': allocation matching now walks the exception chain and the outer message stays as the headline. Verified out-of-tree. Later narrowed to explicit causes in 4a891b2d1d.",
+      "priority": "P1",
+      "snap_id": "nv-pr22832",
+      "pr": 22832
+    },
+    {
+      "issue_id": "nv-pr22832::reset-oom-snapshot-env-in-fixture",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/memory/test_memory_monitor_triggers.py",
+      "claim": "The shared test fixture does not clear TLLM_MEM_MONITOR_OOM_SNAPSHOT. An inherited value of 0 would break default-mode observer tests, so the variable should be added to _SETTING_VARS in conftest.py.",
+      "evidence_comment_ids": [
+        4676657151,
+        4677221418
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Addressed in 4c308b0fe8': TLLM_MEM_MONITOR_OOM_SNAPSHOT was added to the shared fixture's environment reset and tested with the parent env set to 0.",
+      "priority": "P2",
+      "snap_id": "nv-pr22832",
+      "pr": 22832
+    },
+    {
+      "issue_id": "nv-pr22832::implicit-context-misattribution",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/memory/monitor/triggers.py",
+      "claim": "Matching the recorded allocation through the whole chain, including implicit __context__, blames a recovered OOM for a native failure raised inside its except block. The earlier allocation's snapshot is attached to the unrelated error. Matching should follow only __cause__ or an escaping OOM.",
+      "evidence_comment_ids": [
+        4677334649,
+        4690053408
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Fixed in 4a891b2d1d': attribution follows the escaping exception and its explicit causes. A native fallback inside an OOM handler keeps its own headline and does not consume the earlier snapshot.",
+      "priority": "P1",
+      "snap_id": "nv-pr22832",
+      "pr": 22832
+    },
+    {
+      "issue_id": "nv-pr22832::missing-regression-tests-chain-attribution",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/memory/monitor/triggers.py",
+      "claim": "There are no committed parameterized tests for explicit-cause attribution or implicit-context non-consumption. The tests should cover exception objects and formatted traceback text.",
+      "evidence_comment_ids": [
+        4690115245
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "no",
+      "implementation_evidence": "No reply to this comment. The author had earlier said they deliberately kept the permanent test footprint small and verified these cases with an out-of-tree probe, so no committed tests were added.",
+      "priority": "P2",
+      "snap_id": "nv-pr22832",
+      "pr": 22832
+    },
+    {
+      "issue_id": "nv-pr22832::document-incident-param-report-now",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/memory/monitor/triggers.py",
+      "claim": "The new `incident` parameter of report_now() is not documented in its docstring.",
+      "evidence_comment_ids": [
+        4748939889,
+        4750282151
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied that incident is now documented in report_now(): 'Addressed in 36d2c88c1e'.",
+      "priority": "P2",
+      "snap_id": "nv-pr22832",
+      "pr": 22832
+    },
+    {
+      "issue_id": "nv-pr22832::empty-incident-short-circuits-oom-reports",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/memory/monitor/triggers.py",
+      "claim": "report_now short-circuits every out_of_memory call with an empty incident. Non-PyTorch OOMs, opted-out runs and direct force=True callers lose their whole memory breakdown and still burn the 60s OOM cooldown. It should fall back to capture() or return None without consuming the cooldown.",
+      "evidence_comment_ids": [
+        4748939893,
+        4750282432
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Addressed in 36d2c88c1e': the cooldown for unavailable or incomplete-only notices is now separate from the cooldown for captured reports. Native and opted-out OOMs still emit their error. Resampling during unwinding is deliberately avoided.",
+      "priority": "P1",
+      "snap_id": "nv-pr22832",
+      "pr": 22832
+    },
+    {
+      "issue_id": "nv-pr22832::background-report-thread-registration-race",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/memory/monitor/triggers.py",
+      "claim": "_background_report is recorded outside _arm_lock. A concurrent _disarm() can miss the new thread and return from uninstall_oom_reporter() without joining it.",
+      "evidence_comment_ids": [
+        4748939898,
+        4750282686
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Addressed in 36d2c88c1e': starting and registering the thread now happen under the arm lock, with the join outside it. Verified with a blocked worker.",
+      "priority": "P1",
+      "snap_id": "nv-pr22832",
+      "pr": 22832
+    },
+    {
+      "issue_id": "nv-pr22832::allocator-summary-keyerror-device-filter",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/memory/monitor/triggers.py",
+      "claim": "_allocator_snapshot_summary uses strict dict lookups for device, segment and block fields. Allocator backends that omit them would abort capture with KeyError. It should use s.get('device', device) like capture._segments and guard the other lookups.",
+      "evidence_comment_ids": [
+        4748939901,
+        4750283094
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Addressed in 36d2c88c1e': both capture paths share the device filter, and the summary keeps known values and flags missing segment or block fields.",
+      "priority": "P1",
+      "snap_id": "nv-pr22832",
+      "pr": 22832
+    },
+    {
+      "issue_id": "nv-pr22832::multiline-headline-and-banner-ordering",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/memory/monitor/triggers.py",
+      "claim": "The multi-line allocator summary is passed as `headline` into capture(). render_summary indents only its first line, and the 'OUT OF MEMORY' line lands above the report banner. The allocator summary should be an indented section, or the OOM headline should be passed to the renderer cleanly.",
+      "evidence_comment_ids": [
+        4748939908,
+        4750283343
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Addressed in 36d2c88c1e': the OOM banner now comes first, followed by the escaping error, and the renderer indents every allocator-summary line. Verified on a real B200 OOM.",
+      "priority": "P2",
+      "snap_id": "nv-pr22832",
+      "pr": 22832
+    },
+    {
+      "issue_id": "nv-pr22832::incomplete-capture-notice-formatting",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/memory/monitor/triggers.py",
+      "claim": "The incomplete-capture notice is joined with a leading newline even when the summary is empty, for example when torch.cuda.memory._snapshot() raises. A bare error notice should not be treated as a complete incident when a fallback capture is available.",
+      "evidence_comment_ids": [
+        4748939916,
+        4750283744
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Addressed in 36d2c88c1e': the notice is joined without a leading blank line and keeps any details collected. A notice alone does not start the captured-report cooldown.",
+      "priority": "P2",
+      "snap_id": "nv-pr22832",
+      "pr": 22832
+    },
+    {
+      "issue_id": "nv-pr22832::recovered-oom-marks-new-failure-ambiguous",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/memory/monitor/triggers.py",
+      "claim": "An earlier recovered OOM, such as an autotuner probe, sitting unconsumed in _last_failed_allocation marks a new failure ambiguous. previous.ambiguous can also extend the 30s blackout indefinitely, so a fatal OOM's snapshot is suppressed. Failures should be keyed by (device, requested_bytes) in a small bounded buffer.",
+      "evidence_comment_ids": [
+        4748939922,
+        4750284057
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Addressed in 36d2c88c1e': the observer keeps up to eight device/size keys with independent expiry. On B200 a recovered 32 MiB probe no longer hid the later 48 MiB failure.",
+      "priority": "P1",
+      "snap_id": "nv-pr22832",
+      "pr": 22832
+    },
+    {
+      "issue_id": "nv-pr22832::allocation-messages-vs-is-device-oom-chain",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/memory/monitor/triggers.py",
+      "claim": "_allocation_messages does not follow __context__ while is_device_oom does. An exception classified as a device OOM via __context__ never matches its recorded allocation. The two should be aligned, or the exclusion documented.",
+      "evidence_comment_ids": [
+        4748939929,
+        4750284302
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Addressed in 36d2c88c1e': the code now documents why matching follows only explicit causes, since an implicit context may be a recovered probe followed by an unrelated failure.",
+      "priority": "P2",
+      "snap_id": "nv-pr22832",
+      "pr": 22832
+    },
+    {
+      "issue_id": "nv-pr22832::route-oom-snapshot-env-through-settings",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/memory/monitor/triggers.py",
+      "claim": "TLLM_MEM_MONITOR_OOM_SNAPSHOT is read ad hoc instead of through settings.py. Blank values then silently disable snapshots, standard truthy values are rejected, there is no invalid-value warning, and the setting does not propagate across MPI/Ray ranks. It should go through the shared settings resolver and MemoryMonitorConfig.",
+      "evidence_comment_ids": [
+        4748939938,
+        4750284622
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Addressed in 36d2c88c1e': added memory_monitor_config.oom_snapshot and routed the env override through the shared resolver. It accepts the usual boolean spellings, treats blanks as unset and warns on invalid values. Schema and manifest regenerated.",
+      "priority": "P1",
+      "snap_id": "nv-pr22832",
+      "pr": 22832
+    },
+    {
+      "issue_id": "nv-pr22832::document-capture-segments-param",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/memory/monitor/capture.py",
+      "claim": "The new `segments` parameter of capture() is undocumented. The docstring should state the precondition that callers pass segments already filtered to device_index.",
+      "evidence_comment_ids": [
+        4748939946,
+        4750284986
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Addressed in 36d2c88c1e': documented that capture(segments=...) reuses an existing snapshot and the caller must filter it to device_index.",
+      "priority": "P2",
+      "snap_id": "nv-pr22832",
+      "pr": 22832
+    },
+    {
+      "issue_id": "nv-pr22832::stale-mode-docstrings",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/memory/monitor/settings.py",
+      "claim": "The mode() docstring, the monitor package docstring and MemoryMonitorConfig.mode in llm_args.py do not reflect the default-mode OOM observer. They also do not say whether unmatched or non-PyTorch OOMs include component rows.",
+      "evidence_comment_ids": [
+        4748939952,
+        4750285270
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Addressed in 36d2c88c1e': the mode, package and MemoryMonitorConfig descriptions were updated to reflect the observer in default mode.",
+      "priority": "P2",
+      "snap_id": "nv-pr22832",
+      "pr": 22832
+    },
+    {
+      "issue_id": "nv-pr22832::docs-oom-snapshot-setting-and-consistency",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "docs/source/features/memory-monitor.md",
+      "claim": "The docs omit TLLM_MEM_MONITOR_OOM_SNAPSHOT from the settings table. Statements about 'every row' and non-PyTorch OOMs contradict the 'does not substitute later readings' text, and the sample report shows the OOM line outside the banner.",
+      "evidence_comment_ids": [
+        4748939958,
+        4750285664
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Addressed in 36d2c88c1e': the setting was added to the table, coverage for native and unmatched OOMs clarified, retention and cooldown documented, and the sample report updated.",
+      "priority": "P2",
+      "snap_id": "nv-pr22832",
+      "pr": 22832
+    },
+    {
+      "issue_id": "nv-pr22832::overflow-window-eviction-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/memory/monitor/triggers.py",
+      "claim": "There is no direct test for the overflow-window eviction. It should record nine distinct failures, assert that _failed_allocation_of returns None inside the _overflow_until window, and assert it returns the failure after the window passes.",
+      "evidence_comment_ids": [
+        4750396786,
+        4750771529
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Addressed in 228dd4889f': added coverage in test_memory_monitor_triggers.py for overflowing _recent_failures past _MAX_RECENT_FAILURES, checking attribution is withheld during _overflow_until and restored afterward.",
+      "priority": "P2",
+      "snap_id": "nv-pr22832",
+      "pr": 22832
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 6078,
+    "prompt_tokens": 32058,
+    "total_tokens": 38136,
+    "completion_tokens_details": {
+      "reasoning_tokens": 752,
+      "text_tokens": 5326
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 32054,
+      "cache_creation_tokens": 32054,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 32054,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 32054,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

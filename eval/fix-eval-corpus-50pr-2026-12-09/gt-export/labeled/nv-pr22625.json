@@ -1,0 +1,142 @@
+{
+  "pr": 22625,
+  "n_eligible_comments": 6,
+  "n_issues": 6,
+  "n_implemented": 6,
+  "issues": [
+    {
+      "issue_id": "nv-pr22625::inkling2-local-layer-ids-default-vs-explicit",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/configs/inkling2.py",
+      "claim": "When local_layer_ids is omitted, the inferred IDs are stored as an explicit list, so later num_hidden_layers changes no longer follow the default pattern (growth gives wrong layer types, shrink raises). The config must track whether IDs were explicit, recompute inferred IDs on layer-count change, and add growth/shrink regression tests.",
+      "evidence_comment_ids": [
+        4627460189,
+        4633055626
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Addressed in 73fad3b8fa'; CodeRabbit comment also marked 'Addressed in commit 73fad3b'. A related commit 058505ac ('Keep the released layer pattern for an unset local_layer_ids') is in the PR commit list.",
+      "priority": "P1",
+      "snap_id": "nv-pr22625",
+      "pr": 22625
+    },
+    {
+      "issue_id": "nv-pr22625::quant-config-deferral-too-broad",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/quantization/modelopt_config.py",
+      "claim": "The predicate for deferring non-ModelOpt quant configs is a complement (has a quant_method and is not ModelOpt) rather than an allowlist. Any non-Inkling checkpoint with a non-ModelOpt hf_quant_config.json now loads unquantized instead of failing loudly with ValueError. Suggested keying on known formats (e.g. {'inkling2'}) or at least logging at WARNING.",
+      "evidence_comment_ids": [
+        4634116769,
+        4635997968
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Addressed in e7fb1f0d6f'. Commit 3784f065 ('Defer only known quant formats; shrink explicit layer IDs') matches the suggested allowlist fix.",
+      "priority": "P1",
+      "snap_id": "nv-pr22625",
+      "pr": 22625
+    },
+    {
+      "issue_id": "nv-pr22625::shrink-num-hidden-layers-rejects-explicit-ids",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/_torch/configs/inkling2.py",
+      "claim": "Validation on every attribute assignment rejects a valid final state. Setting num_hidden_layers=2 on a config with explicit local_layer_ids (40 of 48 layers) raises ValueError, which breaks the standard model_kwargs text_config num_hidden_layers shrink idiom. Suggested dropping ids >= num_layers when num_hidden_layers is assigned, keeping the hard raise only for explicit local_layer_ids assignment, and adding a shrink test.",
+      "evidence_comment_ids": [
+        4634116790,
+        4635998518
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Addressed in e7fb1f0d6f'. Commit 3784f065 ('...shrink explicit layer IDs') implements the shrink behavior.",
+      "priority": "P1",
+      "snap_id": "nv-pr22625",
+      "pr": 22625
+    },
+    {
+      "issue_id": "nv-pr22625::startup-checks-architectures-first-note",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/llmapi/startup_checks.py",
+      "claim": "The model-zoo check accepts any entry in architectures, while this check only consults architectures[0]. The inconsistency between the two loops is easy to misread, so a docstring note that the router keys on architectures[0] was suggested.",
+      "evidence_comment_ids": [
+        4634116817,
+        4635999130
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Addressed in e7fb1f0d6f'.",
+      "priority": "P2",
+      "snap_id": "nv-pr22625",
+      "pr": 22625
+    },
+    {
+      "issue_id": "nv-pr22625::telemetry-allowlist-test-inkling2",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/usage/architecture_allowlist.py",
+      "claim": "The existing allowlist test checks only the entry format, not the telemetry result. A missing or misspelled Inkling 2 entry would silently send a hash instead of the public architecture name. A test is needed that passes an Inkling 2 config to _architecture_telemetry_fields and checks for the plaintext name and an empty hash.",
+      "evidence_comment_ids": [
+        4648992191,
+        4649216060
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author added Inkling2ForConditionalGeneration to test_public_architecture_is_reported_by_name in test_collectors.py and replied 'Addressed in 3c4b312e5d'. Commit 5092c25a ('Check that telemetry reports Inkling 2's architecture by\u2026') is also in the commit list.",
+      "priority": "P2",
+      "snap_id": "nv-pr22625",
+      "pr": 22625
+    },
+    {
+      "issue_id": "nv-pr22625::shrink-then-grow-loses-explicit-ids",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/_torch/configs/inkling2.py",
+      "claim": "The shrink filter writes the shrunk list back to local_layer_ids. After num_hidden_layers=2 then 48, local_layer_ids becomes [0,1] and layers 2\u201347 are all full attention instead of the released 40/8 split. Suggested keeping the explicit ids as given and filtering only inside _derived, or documenting that shrinking is lossy.",
+      "evidence_comment_ids": [
+        4670571028,
+        4758728335,
+        4759140833
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Addressed in 428d9944ff'. Commit 428d9944 ('Keep Inkling 2's explicit sliding-window layers across a \u2026') is in the commit list.",
+      "priority": "P2",
+      "snap_id": "nv-pr22625",
+      "pr": 22625
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 2035,
+    "prompt_tokens": 11615,
+    "total_tokens": 13650,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "text_tokens": 2035
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 11611,
+      "cache_creation_tokens": 11611,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 11611,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 11611,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

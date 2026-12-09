@@ -1,0 +1,105 @@
+{
+  "pr": 22468,
+  "n_eligible_comments": 4,
+  "n_issues": 4,
+  "n_implemented": 4,
+  "issues": [
+    {
+      "issue_id": "nv-pr22468::encoder-output-leak-on-startup-failure",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/_torch/pyexecutor/_util.py",
+      "claim": "`_encoder_profile_output` is set in try_prepare_estimation(), but if build_managers, DWDP setup or create_py_executor_instance raise (e.g. OOM) before it is consumed, the tensor stays referenced from kv_cache_creator through error handling and teardown. It should be cleared on the startup failure path.",
+      "evidence_comment_ids": [
+        4618571419,
+        4754525151
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply says it is covered on 175b90689c09 by a construction-scoped ExitStack callback registered before try_prepare_estimation() that clears the retained output on every startup exit. Regression tests assert the weakref is dead. The commit 175b90689c09 is in the commits list.",
+      "priority": "P1",
+      "snap_id": "nv-pr22468",
+      "pr": 22468
+    },
+    {
+      "issue_id": "nv-pr22468::activation-bytes-metric-shift",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/_torch/pyexecutor/_util.py",
+      "claim": "The retained encoder output now sits in model_bytes rather than in the peak delta, so activation_bytes, the profiling_stage_data metric and the 'Memory used after loading model weights' log change meaning, and test_profile_kvcache semantics shift. Either document it or subtract profiled_output_bytes from the logged/recorded baseline.",
+      "evidence_comment_ids": [
+        4618571430,
+        4754526074
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply says it was fixed in 175b90689c09 by subtracting profiled_output_bytes from the baseline used for the model-weights log and activation metric (model_weights_bytes). The physical peak is unchanged, and the sizing variants and test_profile_kvcache assert the result.",
+      "priority": "P2",
+      "snap_id": "nv-pr22468",
+      "pr": 22468
+    },
+    {
+      "issue_id": "nv-pr22468::mm-scope-gate-too-broad",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/_torch/pyexecutor/py_executor_creator.py",
+      "claim": "The MODEL_EXTRA scope is gated on isinstance(model, MultimodalModelMixin), but the probe only runs when _dummy_encoder_inputs is non-empty. For models without an mm_encoder, skipped estimation, CP or VANILLA, this adds an unnecessary sleep pool and timing entry. The gate should match the condition used by try_prepare_estimation(), or the broader gate should be justified.",
+      "evidence_comment_ids": [
+        4618571439,
+        4754526836
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply says it was fixed in 175b90689c09 by moving scope entry behind the creator's actual profile-eligibility decision (allocation-scope factory entered in _encode_dummy_inputs only when a profile exists). Inactive-probe tests cover skipped estimation, disabled/missing encoder and VANILLA.",
+      "priority": "P2",
+      "snap_id": "nv-pr22468",
+      "pr": 22468
+    },
+    {
+      "issue_id": "nv-pr22468::test-retained-output-lifetime-observable",
+      "source": "coderabbit",
+      "author_login": "coderabbitai[bot]",
+      "path": "tests/unittest/_torch/pyexecutor/kv_cache/test_kv_cache_estimation.py",
+      "claim": "The retained-output lifetime test uses a simulated 64 MiB allocation that never decreases on release, so it would pass even if try_prepare_estimation() discarded the encoder output. The test should assert that _encoder_profile_output exists after preparation, track it via weakref, check it is alive inside await_responses, and check it is released after capacity configuration.",
+      "evidence_comment_ids": [
+        4651910350,
+        4754528554
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply says it was updated in 175b90689c09: the test checks the retained output after preparation, tracks it with a weakref, asserts it is alive inside await_responses and released after capacity configuration, in all four sizing variants.",
+      "priority": "P2",
+      "snap_id": "nv-pr22468",
+      "pr": 22468
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 1471,
+    "prompt_tokens": 11662,
+    "total_tokens": 13133,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "text_tokens": 1471
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 11658,
+      "cache_creation_tokens": 11658,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 11658,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 11658,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

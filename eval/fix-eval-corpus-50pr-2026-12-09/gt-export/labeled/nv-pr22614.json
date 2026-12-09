@@ -1,0 +1,519 @@
+{
+  "pr": 22614,
+  "n_eligible_comments": 84,
+  "n_issues": 27,
+  "n_implemented": 20,
+  "issues": [
+    {
+      "issue_id": "nv-pr22614::captured-basis-rows-lookup",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/visual_gen/attention/backends/cute_dsl/deco.py",
+      "claim": "CUDA-graph capture picks captured basis rows by tag identity alone, ignoring batch geometry and the intended warmup plan. Inference-mask warmups also store no rows. Capture can then raise or reuse the wrong draw.",
+      "evidence_comment_ids": [
+        4668430172,
+        4672188199,
+        4673638928
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "heyuhhh in a19e2f21dc: 'there are no plans. The backend keeps nothing'. The tagged draw is computed on device, which removes the captured-rows lookup.",
+      "priority": "P1",
+      "snap_id": "nv-pr22614",
+      "pr": 22614
+    },
+    {
+      "issue_id": "nv-pr22614::stale-derived-padding-after-inference-mask-update",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/visual_gen/attention/backends/cute_dsl/deco.py",
+      "claim": "Plan reuse keeps token_counts=None after an inference mask is updated in place. Newly padded keys then get attended. Padded-tags comparison on mismatched devices is a related issue.",
+      "evidence_comment_ids": [
+        4668430193,
+        4673638916
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "a19e2f21dc: heyuhhh says the backend now reads the mask as a valid prefix per sample and takes token counts from one device reduction. The host compaction path is removed.",
+      "priority": "P1",
+      "snap_id": "nv-pr22614",
+      "pr": 22614
+    },
+    {
+      "issue_id": "nv-pr22614::fp8-output-qkv-alignment",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/visual_gen/cute_dsl_kernels/blackwell/deco_attention/sm120/fp8pv/launch.py",
+      "claim": "Contiguous BF16 output and QKV views can start at an address that is not 16-byte aligned. The kernel assumes aligned 16-byte accesses, so it can fault or raise instead of being handled or validated.",
+      "evidence_comment_ids": [
+        4668430209,
+        4673638909
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Commit 3b0690290 ('DeCo-Attention kernels: aligned tensors, one setmaxnreg ...') addresses tensor alignment. The commit message is the only evidence.",
+      "priority": "P1",
+      "snap_id": "nv-pr22614",
+      "pr": 22614
+    },
+    {
+      "issue_id": "nv-pr22614::sm120-fused-scan-residency-hang",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/visual_gen/cute_dsl_kernels/blackwell/deco_attention/sm120/prep/basis.py",
+      "claim": "The fused SM120 preparation waits on scan CTAs under a standard launch that does not guarantee co-residency, so it can hang. The tcgen05 V reduction has the same residency dependency across streams.",
+      "evidence_comment_ids": [
+        4668430221,
+        4668430335
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "unclear",
+      "implementation_evidence": "",
+      "priority": "P1",
+      "snap_id": "nv-pr22614",
+      "pr": 22614
+    },
+    {
+      "issue_id": "nv-pr22614::setmaxnreg-warpgroup-uniform",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/visual_gen/cute_dsl_kernels/blackwell/deco_attention/tcgen05/fp8pv/kernel.py",
+      "claim": "Warps 12-15 each call setmaxnreg.dec from separate per-warp branches. PTX requires one warpgroup-uniform instruction, so the behavior is undefined.",
+      "evidence_comment_ids": [
+        4668430234
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Commit 3b0690290 ('...aligned tensors, one setmaxnreg p...') consolidates the setmaxnreg call.",
+      "priority": "P1",
+      "snap_id": "nv-pr22614",
+      "pr": 22614
+    },
+    {
+      "issue_id": "nv-pr22614::tcgen05-fence-after-o-done-wait",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/visual_gen/cute_dsl_kernels/blackwell/deco_attention/tcgen05/fp8pv/softmax.py",
+      "claim": "A tcgen05 AFTER_THREAD_SYNC fence is missing after the O-done mbarrier wait and before rescale_o's tcgen05.ld.",
+      "evidence_comment_ids": [
+        4668430293
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "unclear",
+      "implementation_evidence": "",
+      "priority": "P1",
+      "snap_id": "nv-pr22614",
+      "pr": 22614
+    },
+    {
+      "issue_id": "nv-pr22614::tcgen05-store-wait-before-reload",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/visual_gen/cute_dsl_kernels/blackwell/deco_attention/tcgen05/fp8pv/softmax.py",
+      "claim": "No tcgen05.wait::st sits between rescale_o's tcgen05.st and the block-sum tcgen05.ld. The reload can return pre-rescale sums and produce wrong output.",
+      "evidence_comment_ids": [
+        4668430325,
+        4675138434
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "harrisonzhy replied 'done' on the thread.",
+      "priority": "P1",
+      "snap_id": "nv-pr22614",
+      "pr": 22614
+    },
+    {
+      "issue_id": "nv-pr22614::fail-on-missing-recipe-fixture",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/visual_gen/conftest.py",
+      "claim": "The DeCo fixture skips NVFP4 kernel cases when a supported GPU stops advertising a recipe, so CI can pass untested. It should fail on supported architectures.",
+      "evidence_comment_ids": [
+        4668430344
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Commit 2c3a49e51 ('DeCo-Attention: tests fail on a missing recipe, prove wh...').",
+      "priority": "P2",
+      "snap_id": "nv-pr22614",
+      "pr": 22614
+    },
+    {
+      "issue_id": "nv-pr22614::fuse-kv-cross-attention-routing",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/visual_gen/attention/attention.py",
+      "claim": "FUSE_KV cross-attention layers keep CUTEDSL/DeCo. With query-shaped encoder states, DeCo treats the call as self-attention and silently drops the encoder K/V.",
+      "evidence_comment_ids": [
+        4672188183
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Commit 81f2c47f ('DeCo-Attention: cross-attention layers on VANILLA, plans ...') routes cross-attention layers to VANILLA. The commit message is the only evidence.",
+      "priority": "P1",
+      "snap_id": "nv-pr22614",
+      "pr": 22614
+    },
+    {
+      "issue_id": "nv-pr22614::minimax-padded-tags-stale-in-place-refill",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/visual_gen/models/minimax_h3/transformer_minimax_h3.py",
+      "claim": "The cached padded tags and the DeCo plan do not notice in-place refills of inference tags, or of unpadded tags without a version check. The forward then uses obsolete tags and a wrong mask or draw.",
+      "evidence_comment_ids": [
+        4672188210,
+        4672842371
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "a19e2f21dc: heyuhhh says MiniMax-H3 carries no cross-forward cache and an in-place refill is seen through the version counter.",
+      "priority": "P1",
+      "snap_id": "nv-pr22614",
+      "pr": 22614
+    },
+    {
+      "issue_id": "nv-pr22614::reuse-mask-and-tags-across-steps",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/visual_gen/models/minimax_h3/transformer_minimax_h3.py",
+      "claim": "A new padding mask is created every denoise step (MiniMax-H3 and HunyuanVideo 1.5), and padded tags lack a version counter. Each first layer therefore repeats host readbacks and basis sampling.",
+      "evidence_comment_ids": [
+        4672842382,
+        4673638962,
+        4673638959
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "a19e2f21dc: heyuhhh says a new mask costs no readback, because the draw is on device and the kernel package reuses the last draw.",
+      "priority": "P2",
+      "snap_id": "nv-pr22614",
+      "pr": 22614
+    },
+    {
+      "issue_id": "nv-pr22614::two-stream-test-reliability",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/visual_gen/test_attention_deco.py",
+      "claim": "The concurrent-stream test has several weaknesses: no stream ordering after setup, one shared output for all rounds, the serial reference computed outside the watchdog, and a hang that cannot be terminated in-process.",
+      "evidence_comment_ids": [
+        4672188217,
+        4672842394,
+        4672842402,
+        4673638970
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "unclear",
+      "implementation_evidence": "",
+      "priority": "P2",
+      "snap_id": "nv-pr22614",
+      "pr": 22614
+    },
+    {
+      "issue_id": "nv-pr22614::delegated-vanilla-pads-nonfinite-kv",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/visual_gen/attention/backends/cute_dsl/deco.py",
+      "claim": "On the delegated VANILLA path, padded K/V rows are not zeroed. Non-finite values there reach valid output rows through 0*NaN.",
+      "evidence_comment_ids": [
+        4672842356,
+        4675151700
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "harrisonzhy replied 'done'.",
+      "priority": "P2",
+      "snap_id": "nv-pr22614",
+      "pr": 22614
+    },
+    {
+      "issue_id": "nv-pr22614::minimax-refill-test-assertions",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/visual_gen/test_minimax_h3_transformer.py",
+      "claim": "The refill test has weak assertions. In the existing-padding case the tag mutation changes nothing. The second-forward mask is not required for VANILLA/FLASHINFER, and TRTLLM valid_seq_len is not recorded or checked.",
+      "evidence_comment_ids": [
+        4672842413,
+        4672842424,
+        4673638996
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "unclear",
+      "implementation_evidence": "",
+      "priority": "P2",
+      "snap_id": "nv-pr22614",
+      "pr": 22614
+    },
+    {
+      "issue_id": "nv-pr22614::sm120-skip-staging-padded-v-tiles",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/visual_gen/cute_dsl_kernels/blackwell/deco_attention/sm120/fp8pv/v_pass.py",
+      "claim": "The fused V pass stages and reloads fully padded tiles in shared memory before checking liveness, wasting traffic.",
+      "evidence_comment_ids": [
+        4673638939,
+        4683674744
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in a9c20d3f41: heyuhhh says the fused V passes neither stage nor load a tile without a valid key.",
+      "priority": "P2",
+      "snap_id": "nv-pr22614",
+      "pr": 22614
+    },
+    {
+      "issue_id": "nv-pr22614::sm120-empty-dimension-validation",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/visual_gen/cute_dsl_kernels/blackwell/deco_attention/sm120/prep/chain.py",
+      "claim": "SM120 prepare launches the basis CTA with empty dimensions, which issues out-of-bounds copies. Empty dimensions should be rejected on the host.",
+      "evidence_comment_ids": [
+        4673638946,
+        4683675678
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Addressed in 59e527fb08: prepare rejects an empty dimension on the host. test_deco_kernel_api_host_checks covers it.",
+      "priority": "P1",
+      "snap_id": "nv-pr22614",
+      "pr": 22614
+    },
+    {
+      "issue_id": "nv-pr22614::default-basis-rows-cross-stream-event",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/visual_gen/cute_dsl_kernels/blackwell/deco_attention/sm120/prep/chain.py",
+      "claim": "Cached default basis rows are published before the draw completes. A call on another stream can consume unwritten indices, so a readiness event is needed.",
+      "evidence_comment_ids": [
+        4673638952,
+        4683676533
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "heyuhhh: cached rows carry the event of their completion and callers wait on it. The kept tagged draw in a19e2f21dc follows the same rule.",
+      "priority": "P1",
+      "snap_id": "nv-pr22614",
+      "pr": 22614
+    },
+    {
+      "issue_id": "nv-pr22614::dispatch-boundary-test-8192",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/visual_gen/test_attention_deco.py",
+      "claim": "The test does not pin the 8192-row delegation/kernel boundary. It only checks MIN_SEQ_LEN > 256, so a changed constant would still pass.",
+      "evidence_comment_ids": [
+        4673638977,
+        4675153021
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "harrisonzhy replied 'done'.",
+      "priority": "P2",
+      "snap_id": "nv-pr22614",
+      "pr": 22614
+    },
+    {
+      "issue_id": "nv-pr22614::in-place-tag-change-before-capture-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/visual_gen/test_attention_deco.py",
+      "claim": "There is no test for an in-place tag change on an already warmed tensor before CUDA graph capture.",
+      "evidence_comment_ids": [
+        4673638988,
+        4675154135
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "harrisonzhy replied 'done'.",
+      "priority": "P2",
+      "snap_id": "nv-pr22614",
+      "pr": 22614
+    },
+    {
+      "issue_id": "nv-pr22614::tagged-sampling-and-mask-host-syncs",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/visual_gen/attention/backends/cute_dsl/deco.py",
+      "claim": "The forward path calls torch.nonzero in sample_rows and converts CUDA mask reductions to Python bool. Both force host syncs. The inference-mask draw also ignores the mask.",
+      "evidence_comment_ids": [
+        4674183956,
+        4674183965,
+        4673638935,
+        4673638922
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Fixed in a19e2f21dc. The tagged draw runs on device with no nonzero or readback. With a mask each sample draws from its own tokens. The mask is read as a valid prefix with a device reduction.",
+      "priority": "P1",
+      "snap_id": "nv-pr22614",
+      "pr": 22614
+    },
+    {
+      "issue_id": "nv-pr22614::host-rotation-cpu-device",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/visual_gen/cute_dsl_kernels/blackwell/deco_attention/inputs.py",
+      "claim": "With a CUDA default device the host rotation build requests a CUDA randint with a CPU generator and fails. Both tensors and the generator should be on CPU.",
+      "evidence_comment_ids": [
+        4674183971
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "unclear",
+      "implementation_evidence": "",
+      "priority": "P2",
+      "snap_id": "nv-pr22614",
+      "pr": 22614
+    },
+    {
+      "issue_id": "nv-pr22614::num-sms-cache-default-device",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/visual_gen/cute_dsl_kernels/blackwell/deco_attention/runtime.py",
+      "claim": "The cached num_sms lookup is keyed on an unresolved 'cuda' device string. A different current device can yield a wrong SM count and a workspace size mismatch.",
+      "evidence_comment_ids": [
+        4674183980
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "unclear",
+      "implementation_evidence": "",
+      "priority": "P2",
+      "snap_id": "nv-pr22614",
+      "pr": 22614
+    },
+    {
+      "issue_id": "nv-pr22614::split-merge-peer-wait",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/visual_gen/cute_dsl_kernels/blackwell/deco_attention/tcgen05/fp8pv/kernel.py",
+      "claim": "The split merge spins on a peer CTA's ready flag. The CUDA scheduler does not guarantee the peer is scheduled, so the launch can hang.",
+      "evidence_comment_ids": [
+        4674184009,
+        4683677449
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Addressed in 59e527fb08: the merge is done by the last piece to arrive, so no CTA waits for a peer.",
+      "priority": "P1",
+      "snap_id": "nv-pr22614",
+      "pr": 22614
+    },
+    {
+      "issue_id": "nv-pr22614::tcgen05-split-two-stream-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/visual_gen/cute_dsl_kernels/blackwell/deco_attention/tcgen05/fp8pv/launch.py",
+      "claim": "The two-stream regression test never enters the split branch on a 132-SM device, so concurrent split merges are untested.",
+      "evidence_comment_ids": [
+        4674184016,
+        4683678351
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Done in 58c68cb743: the test adds a second tcgen05 shape with a main launch plus split tail, asserted from split_plan.",
+      "priority": "P2",
+      "snap_id": "nv-pr22614",
+      "pr": 22614
+    },
+    {
+      "issue_id": "nv-pr22614::rows-valid-lens-alignment",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/visual_gen/cute_dsl_kernels/blackwell/deco_attention/tcgen05/fp8pv/prep.py",
+      "claim": "prepare() accepts rows and valid_seq_lens views that are not 16-byte aligned, while _ffi_tensor declares assumed_align=16. The alignment contract must be enforced or declared accurately.",
+      "evidence_comment_ids": [
+        4674184024,
+        4683679245
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Addressed in 59e527fb08 and a9c20d3f41: prepare rejects misaligned rows and valid_seq_lens, and the docs state the requirement. test_deco_kernel_api_host_checks covers it.",
+      "priority": "P2",
+      "snap_id": "nv-pr22614",
+      "pr": 22614
+    },
+    {
+      "issue_id": "nv-pr22614::multigpu-test-asserts-deco-kernel-reached",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/visual_gen/multi_gpu/test_minimax_h3_parallel.py",
+      "claim": "The distributed DeCo test compares outputs only and does not prove the DeCo kernel launched with the padded sequence, tags and mask. A VANILLA fallback would pass.",
+      "evidence_comment_ids": [
+        4674184032,
+        4683682504
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Addressed in 23fac4a7ff: the test records the prepare calls of every rank and asserts one call per joint block with the 8194-row sequence, a valid length of 8193 and rows drawn from the tags.",
+      "priority": "P2",
+      "snap_id": "nv-pr22614",
+      "pr": 22614
+    },
+    {
+      "issue_id": "nv-pr22614::multigpu-exact-capability-gate",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/visual_gen/multi_gpu/test_minimax_h3_parallel.py",
+      "claim": "The major-version capability check admits SM121 GPUs that the DeCo target table lacks. Backend construction then fails instead of skipping. The gate should use the exact capability.",
+      "evidence_comment_ids": [
+        4674184036
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "unclear",
+      "implementation_evidence": "",
+      "priority": "P2",
+      "snap_id": "nv-pr22614",
+      "pr": 22614
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 9872,
+    "prompt_tokens": 60210,
+    "total_tokens": 70082,
+    "completion_tokens_details": {
+      "reasoning_tokens": 2733,
+      "text_tokens": 7139
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 60206,
+      "cache_creation_tokens": 60206,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 60206,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 60206,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

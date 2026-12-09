@@ -1,0 +1,296 @@
+{
+  "pr": 21915,
+  "n_eligible_comments": 15,
+  "n_issues": 15,
+  "n_implemented": 10,
+  "issues": [
+    {
+      "issue_id": "nv-pr21915::xqa-perf-heuristic-probed-at-max-seq-len",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/_torch/attention/backends/fmha/xqa.py",
+      "claim": "DecoderXQARunner::shouldUse is not a pure support predicate. Probing it at metadata.max_seq_len makes the perf heuristic favor XQA for every key, including short-history, small-batch decode steps where MMHA was previously chosen. This silently changes the kernel choice on Hopper.",
+      "evidence_comment_ids": [
+        4518072262,
+        4520867750
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply 4734680862 (a22cbd5c97): both XQA fields were removed from _FmhaCacheKey and xqa_has_perf_gain was removed from the bindings. The native XQA entry point now chooses between XQA and MMHA per call using hasPerfGain. Bot comment 4735621691 confirms the Python perf-gain call is gone (b5a663c1f7).",
+      "priority": "P1",
+      "snap_id": "nv-pr21915",
+      "pr": 21915
+    },
+    {
+      "issue_id": "nv-pr21915::mmha-isSupported-missing-runtime-checks",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "cpp/tensorrt_llm/thop/phasedFmha.cpp",
+      "claim": "MMHA isSupported returns bare isGen, but runGeneration throws for speculative decoding, FP4 output and FP4 KV cache. By then MMHA is cached as the selection and the workspace is sized. These checks should move into isSupported so they fire at selection.",
+      "evidence_comment_ids": [
+        4518072272
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply 4734680862 (a22cbd5c97) says the native XQA entry runs MMHA only when MMHA has kernels for the call (no spec-dec, FP4 output or FP4 KV), so those conditions now gate selection. This is indirect evidence; no direct reply to the comment.",
+      "priority": "P1",
+      "snap_id": "nv-pr21915",
+      "pr": 21915
+    },
+    {
+      "issue_id": "nv-pr21915::mmha-head-size-72-listed-supported",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "cpp/tensorrt_llm/thop/phasedFmha.cpp",
+      "claim": "The check `key.head_size == 72 || mmha_supported(...)` lists MMHA for head size 72, which MMHA_SUPPORTED_HEAD_SIZES does not contain. If XQA and trtllm-gen decline, MMHA is selected and kernel dispatch asserts at launch. The old early head-size failure is also gone.",
+      "evidence_comment_ids": [
+        4518072277
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "unclear",
+      "implementation_evidence": "The thread is resolved but there is no reply or commit explicitly addressing head size 72.",
+      "priority": "P1",
+      "snap_id": "nv-pr21915",
+      "pr": 21915
+    },
+    {
+      "issue_id": "nv-pr21915::fallback-fmha-reselect-per-call-overhead",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/_torch/attention/backends/fmha/fallback.py",
+      "claim": "FallbackFmha run_context/run_generation re-run _first_library on every call. Each is_supported probe repeats nanobind parameter translation, and the wrapper plus library objects are rebuilt on every FallbackFmha.attention call. This adds host overhead on the modeling_v2 path per layer per step.",
+      "evidence_comment_ids": [
+        4518072285,
+        4663805419,
+        4679206060,
+        4690088505
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply 4679205725 and 4679206060 (7c1d4985fe): modeling_v2 targets now use an AttentionLayer plus FmhaManager, so the library is selected once per key and cached instead of on every call. Host time per call is not measured yet.",
+      "priority": "P1",
+      "snap_id": "nv-pr21915",
+      "pr": 21915
+    },
+    {
+      "issue_id": "nv-pr21915::missing-torch-compiler-disable-on-nanobind-calls",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tensorrt_llm/_torch/attention/backends/fmha/trtllm_gen.py",
+      "claim": "The removed FallbackFmha.run_* methods carried @torch.compiler.disable to keep nanobind calls eager. The new library classes and wrapper run_* lack it, so a compiled region may try to trace the nanobind entry points.",
+      "evidence_comment_ids": [
+        4518072293
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "no",
+      "implementation_evidence": "Author reply 4624376316 says it is not addressed in this revision; the decorator measured about 1 \u00b5s per call.",
+      "priority": "P2",
+      "snap_id": "nv-pr21915",
+      "pr": 21915
+    },
+    {
+      "issue_id": "nv-pr21915::paged-prefill-page-size-error-message-lost",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "cpp/tensorrt_llm/thop/attentionFeature.h",
+      "claim": "Returning false for TRTLLM-Gen-only page sizes replaces the named RuntimeError about N-token KV pages. If earlier libraries decline, the user now gets the generic no-library error that does not name the page size.",
+      "evidence_comment_ids": [
+        4518072298
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "unclear",
+      "implementation_evidence": "The thread is resolved, but no reply or commit explicitly restores the specific page-size error message.",
+      "priority": "P2",
+      "snap_id": "nv-pr21915",
+      "pr": 21915
+    },
+    {
+      "issue_id": "nv-pr21915::bindings-duplicated-variant-dispatch",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "cpp/tensorrt_llm/nanobind/thop/bindings.cpp",
+      "claim": "The six *IsSupported/*Run* binding functions repeat the same MLA/MHA dispatch. A small helper would collapse about 150 lines and prevent drift such as a missing checkParams.",
+      "evidence_comment_ids": [
+        4518072309
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply 4690632497 agreed to move the per-library MHA/MLA dispatch into phasedFmha.cpp/.h, leaving only the conversion and registrations in bindings.cpp. The comment's commit_id 16e5c01ec7 relates to this change.",
+      "priority": "P2",
+      "snap_id": "nv-pr21915",
+      "pr": 21915
+    },
+    {
+      "issue_id": "nv-pr21915::missing-positive-separate-qkv-tests",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tests/unittest/_torch/attention/test_fmha_interface.py",
+      "claim": "The rewritten test keeps only the negative separate_qkv case and dropped the positive admissions (MLA, cross attention, SageAttention). The MHA::checkParams predicate needs cross and Sage positive tests.",
+      "evidence_comment_ids": [
+        4518072319
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "unclear",
+      "implementation_evidence": "The thread is resolved, but no reply or commit explicitly adds the positive tests.",
+      "priority": "P2",
+      "snap_id": "nv-pr21915",
+      "pr": 21915
+    },
+    {
+      "issue_id": "nv-pr21915::xqa-perf-gain-checkparams-before-prepareinputs",
+      "source": "coderabbit",
+      "author_login": "coderabbitai[bot]",
+      "path": "cpp/tensorrt_llm/nanobind/thop/bindings.cpp",
+      "claim": "The XQA performance query reaches MHA::prepareInputs for separate Q/K/V without checkParams, so it throws instead of declining. The same parameter checks as xqaIsSupported should be applied first.",
+      "evidence_comment_ids": [
+        4520867729
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Commit a22cbd5c97 removed xqa_has_perf_gain from the bindings. The perf-gain choice moved into the native XQA entry point, so the flagged code path no longer exists.",
+      "priority": "P1",
+      "snap_id": "nv-pr21915",
+      "pr": 21915
+    },
+    {
+      "issue_id": "nv-pr21915::xqa-perf-key-missing-decode-threshold",
+      "source": "coderabbit",
+      "author_login": "coderabbitai[bot]",
+      "path": "tensorrt_llm/_torch/attention/backends/fmha/xqa.py",
+      "claim": "The XQA perf-gain cache key omits the decode skip-softmax threshold state. On SM80 a zero-threshold call can cache True and select XQA, and a later nonzero-threshold call with the same key reuses it and fails in the XQA runner.",
+      "evidence_comment_ids": [
+        4520867750
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Commit 1c79c3640a (separate XQA perf gain from support and key skip-softmax) addressed this. In a22cbd5c97 the XQA fields were removed from _FmhaCacheKey altogether and the choice moved into the native entry.",
+      "priority": "P1",
+      "snap_id": "nv-pr21915",
+      "pr": 21915
+    },
+    {
+      "issue_id": "nv-pr21915::xqa-custom-mask-perf-probe",
+      "source": "coderabbit",
+      "author_login": "coderabbitai[bot]",
+      "path": "tensorrt_llm/_torch/attention/backends/fmha/xqa.py",
+      "claim": "The XQA perf-gain probe in xqa.py has a performance or scalability concern around mask type or custom mask handling (comment truncated).",
+      "evidence_comment_ids": [
+        4520867757
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "unclear",
+      "implementation_evidence": "The comment text is truncated and there is no direct reply or fix referencing it.",
+      "priority": "P2",
+      "snap_id": "nv-pr21915",
+      "pr": 21915
+    },
+    {
+      "issue_id": "nv-pr21915::smooth-v-primts-only-misaligns-h3-and-tests",
+      "source": "human_runtime",
+      "author_login": "Wanli-Jiang",
+      "path": "tensorrt_llm/_torch/attention/backends/fmha/interface.py",
+      "claim": "With smooth_v only PrimTS block-sparse passes and it declines Skip Softmax steps, so VisualGen TrtllmAttention raises while H3's V2 still runs without the mean. test_h3_sage_smoothing_with_skip_softmax_phases and test_h3_primts_unavailable_keeps_native_sage_fallback would fail; H3 and the tests should be aligned.",
+      "evidence_comment_ids": [
+        4736738244,
+        4748722592
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Done'. Commits 9b309ae0c9 (reject SageAttention V smoothing in H3 where PrimTS cannot serve) and d3594ebb7c landed right after the review.",
+      "priority": "P1",
+      "snap_id": "nv-pr21915",
+      "pr": 21915
+    },
+    {
+      "issue_id": "nv-pr21915::smooth-v-docs-args-stale",
+      "source": "human_runtime",
+      "author_login": "Wanli-Jiang",
+      "path": "docs/source/features/visualgen-quantized-attention.md",
+      "claim": "The smooth_v description in visual_gen/args.py and the serve schema still says the trtllm-gen kernels quantize V without the mean; it should be updated to match the doc.",
+      "evidence_comment_ids": [
+        4736738253,
+        4748722883
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Done' on 2026-12-01, following the smooth-V commits 9b309ae0c9 and d3594ebb7c.",
+      "priority": "P2",
+      "snap_id": "nv-pr21915",
+      "pr": 21915
+    },
+    {
+      "issue_id": "nv-pr21915::developer-guide-stale-unfused-and-native-refs",
+      "source": "human_runtime",
+      "author_login": "Wanli-Jiang",
+      "path": "tensorrt_llm/_torch/attention/ATTENTION_DEVELOPER_GUIDE.md",
+      "claim": "The developer guide is stale. UnfusedFmha::isSupported now declines with a warning, and TrtllmAttention.forward raises one message for all causes. The shared checks live in NativeFmha in native.py, not fallback.py.",
+      "evidence_comment_ids": [
+        4736738262,
+        4748723146
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Done' on 2026-12-01, following the SageAttention smooth-V and VisualGen commits (9b309ae0c9, d3594ebb7c).",
+      "priority": "P2",
+      "snap_id": "nv-pr21915",
+      "pr": 21915
+    },
+    {
+      "issue_id": "nv-pr21915::registry-test-python-copy-of-cpp-order",
+      "source": "human_runtime",
+      "author_login": "Wanli-Jiang",
+      "path": "tests/unittest/_torch/attention/test_fmha_registry.py",
+      "claim": "The test compares the registry with Python copies _MHA_LIBRARIES/_MLA_LIBRARIES, so it still passes if fmhas() in attentionVariant.h is reordered. It should check the C++ order or drop the copies.",
+      "evidence_comment_ids": [
+        4736738271,
+        4748723501
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Done' on 2026-12-01.",
+      "priority": "P2",
+      "snap_id": "nv-pr21915",
+      "pr": 21915
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 4471,
+    "prompt_tokens": 44022,
+    "total_tokens": 48493,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "text_tokens": 4471
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 44018,
+      "cache_creation_tokens": 44018,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 44018,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 44018,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

@@ -1,0 +1,195 @@
+{
+  "pr": 23324,
+  "n_eligible_comments": 9,
+  "n_issues": 9,
+  "n_implemented": 9,
+  "issues": [
+    {
+      "issue_id": "nv-pr23324::qa-entries-cannot-read-yml-format",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tests/integration/test_lists/qa/llm_perf_multinode.yml",
+      "claim": "`_qa_entries` in test_modeling_v2_ci_selection.py cannot parse the new yml format (`<key>: [{tests: [...]}]` blocks, trailing ` | HH:MM:SS`). With the .txt deleted, `test_every_test_is_in_a_test_list` reports the four Kimi-K3 sm_107 targets as unreached.",
+      "evidence_comment_ids": [
+        4788744294,
+        4796206734
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Fixed in 6dff5cd7e5': `_qa_entries` now walks `<list>: [{tests: [...]}]` blocks and strips the trailing timestamp; the test passes (9 passed). Commit 6dff5cd7 is in the commit list.",
+      "priority": "P1",
+      "snap_id": "nv-pr23324",
+      "pr": 23324
+    },
+    {
+      "issue_id": "nv-pr23324::stale-txt-header-comments-in-yml",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tests/integration/test_lists/qa/llm_perf_multinode.yml",
+      "claim": "Three comment lines carried over from the txt contradict the file header. The list is grouped by cluster lane, and multi-SKU cases go in an unconditioned block, not 'under the first entry of its supported_gpus'. They also sit before the first block and read as its header. Fold what is still true into the file header and delete the rest.",
+      "evidence_comment_ids": [
+        4788744314,
+        4796207075
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Fixed in 6dff5cd7e5': removed the stale lines, moved the still-valid content into the file header, and `llm_perf_multinode:` is now followed directly by `# ===== GB200-OCI =====`.",
+      "priority": "P2",
+      "snap_id": "nv-pr23324",
+      "pr": 23324
+    },
+    {
+      "issue_id": "nv-pr23324::perf-test-sync-placement-rule-wrong",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": ".claude/agents/perf-test-sync.md",
+      "claim": "The agent doc tells the agent to append to a block whose comment header names a subsection and not to add a `condition:`, with B200/GB200 mapped to GB200+GB300. The file has no such subsections. A new GB200/GB300 case would land in an unconditioned block and run on both OCI and LYRIS lanes, doubling cost and undoing the 60/40 split. The doc should state the real rule: single-SKU GB200/GB300 cases go into one lane block (and say how to pick the lane); only multi-SKU, VR200 and B200 cases go unconditioned.",
+      "evidence_comment_ids": [
+        4788744329,
+        4796207463
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Fixed in 6dff5cd7e5': added a 'Test-list placement rule' section covering single-SKU GB200/GB300 cases going into one lane block (chosen to keep the SKU near 60/40 OCI/LYRIS), with only multi-SKU configs unconditioned; step 3A updated.",
+      "priority": "P1",
+      "snap_id": "nv-pr23324",
+      "pr": 23324
+    },
+    {
+      "issue_id": "nv-pr23324::perf-test-sync-sections-and-snippet-nonexistent",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": ".claude/agents/perf-test-sync.md",
+      "claim": "The 'sections expected' list (`# disagg multi-node`, `# GB200 + GB300 supported cases`, ...) does not exist in llm_perf_multinode.yml; the real headers are `# ===== GB200-OCI =====` etc. The `- tests:` snippet at lines 320-324 would create a new unconditioned block per aggregated entry. The doc should describe the real layout.",
+      "evidence_comment_ids": [
+        4788744349,
+        4796207828
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Fixed in 6dff5cd7e5': the sections list is replaced by the real lane-block layout, the 3B snippet now appends a list item to the source case's lane block, and the Phase 1 and Important Rules bullets are updated.",
+      "priority": "P1",
+      "snap_id": "nv-pr23324",
+      "pr": 23324
+    },
+    {
+      "issue_id": "nv-pr23324::perf-test-sync-classification-uses-comment-headers",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": ".claude/agents/perf-test-sync.md",
+      "claim": "Classifying by 'comment lines from the text and blocks from the parsed YAML matched in order' assumes headers sit above blocks, but per-model comments are inside `tests:` lists. Since every GB200/GB300 block has `condition.clusters`, classification should use only `condition.clusters` plus the config's `supported_gpus`, dropping the comment-header fallback and the Qwen3/Deepseek-r1 self-checks that reference nonexistent blocks.",
+      "evidence_comment_ids": [
+        4788744360,
+        4796208175
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Fixed in 6dff5cd7e5': Phase 5 \u00a78 now uses only `condition.clusters` and, for unconditioned blocks, `metadata.supported_gpus`; the comment-header fallback and the Qwen3/Deepseek-r1 self-checks are removed; promptfoo tests rewritten.",
+      "priority": "P1",
+      "snap_id": "nv-pr23324",
+      "pr": 23324
+    },
+    {
+      "issue_id": "nv-pr23324::identity-keys-omit-sku",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": ".claude/agents/perf-test-sync.md",
+      "claim": "Paired gb200_/gb300_ configs for the same workload collide under the disagg and agg identity keys, which do not include SKU. The dev-to-QA comparison skips the second copy, the duplicate-key check rejects a valid pair, and one agg YAML is produced for both SKUs. SKU must be part of the identity keys while duplicates within the same SKU are still rejected.",
+      "evidence_comment_ids": [
+        4796247923,
+        4796263749
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Commit 40cfd582 ('perf-test-sync: add the SKU to the identity keys'); the author replied 'Fixed in 40cfd582d1': both identity keys now start with `sku`, and the duplicate check still rejects same-SKU duplicates but accepts a GB200/GB300 pair.",
+      "priority": "P1",
+      "snap_id": "nv-pr23324",
+      "pr": 23324
+    },
+    {
+      "issue_id": "nv-pr23324::agg-template-supported-gpus-both-skus",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": ".claude/agents/perf-test-sync.md",
+      "claim": "The aggregate template still sets `metadata.supported_gpus` to [GB200, GB300]. A config generated from it and placed in a single-SKU lane violates the new consistency check, so aggregate generation fails final validation. The template should use the destination SKU and generate a single-SKU config per platform.",
+      "evidence_comment_ids": [
+        4796247933,
+        4796264214
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Commit 40cfd582; the author replied 'Fixed in 40cfd582d1': the template's `supported_gpus` is now the single SKU of the source disagg config, yielding one single-SKU agg config per platform.",
+      "priority": "P1",
+      "snap_id": "nv-pr23324",
+      "pr": 23324
+    },
+    {
+      "issue_id": "nv-pr23324::agg-planning-excludes-newly-synced-disagg",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": ".claude/agents/perf-test-sync.md",
+      "claim": "Phase 0 computes `agg_delta` before newly synced disagg configs exist. When QA has a GB200 disagg and agg but lacks the GB300 disagg, the GB300 agg config is not generated and the final delta check fails. Agg planning should cover both existing and newly synced disagg configs.",
+      "evidence_comment_ids": [
+        4796304469,
+        4796313578
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Commit b43b0e53 ('per-SKU agg names and planning'); the author replied 'Fixed in b43b0e5386': Phase 0 builds `QA_AGG_FROM_DISAGG_KEYS` from existing plus planned `disagg_delta` configs, and the Phase 2B/3B checks and final recompute use the same set.",
+      "priority": "P1",
+      "snap_id": "nv-pr23324",
+      "pr": 23324
+    },
+    {
+      "issue_id": "nv-pr23324::agg-filename-lacks-sku",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": ".claude/agents/perf-test-sync.md",
+      "claim": "The recommended agg filename pattern omits the SKU. GB200 and GB300 configs of the same workload would get identical filenames and test IDs, so one could overwrite the other. Distinct per-SKU filenames should be required.",
+      "evidence_comment_ids": [
+        4796304478,
+        4796313915
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Commit b43b0e53; the author replied 'Fixed in b43b0e5386': the agg filename pattern now has a mandatory lowercased SKU prefix (`gb200_`/`gb300_`), giving distinct filenames and `aggr-ctx_only-<cfg>` test IDs.",
+      "priority": "P2",
+      "snap_id": "nv-pr23324",
+      "pr": 23324
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 3281,
+    "prompt_tokens": 19152,
+    "total_tokens": 22433,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "text_tokens": 3281
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 19148,
+      "cache_creation_tokens": 19148,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 19148,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 19148,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

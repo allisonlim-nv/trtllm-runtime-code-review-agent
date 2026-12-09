@@ -1,0 +1,85 @@
+--- a/tensorrt_llm/_torch/modules/mhc/mhc_lowm.py
++++ b/tensorrt_llm/_torch/modules/mhc/mhc_lowm.py
+@@ -304,7 +304,9 @@ def shape(self):
+         return self.shared.shape
+ 
+     def finalize(self) -> torch.Tensor:
+-        return (self.shared.float() + self.routed.float()).to(self.shared.dtype)
++        return (self.shared.float() + self.routed.reshape_as(self.shared).float()).to(
++            self.shared.dtype
++        )
+ 
+ 
+ _E2M1_TABLE_VALUES = (
+@@ -351,12 +353,19 @@ class MoeCombinePlane:
+     def shape(self):
+         return self.shared.shape
+ 
+-    def fold_spec(self, m: int, hidden: int) -> tuple[str, int, bool, int, bool] | None:
++    def fold_spec(
++        self, m: int, hidden: int, device: torch.device | None = None
++    ) -> tuple[str, int, bool, int, bool] | None:
+         """Validate layout/alignment invariants and return kernel fold parameters, or None."""
+         plane = self.combine_quant
+         idx = self.topk_idx
+-        dev = self.shared.device
+-        if plane.ndim != 3 or plane.shape[0] < m or plane.device != dev:
++        dev = self.shared.device if device is None else device
++        if (
++            self.shared.device != dev
++            or plane.ndim != 3
++            or plane.shape[0] < m
++            or plane.device != dev
++        ):
+             return None
+         topk = int(plane.shape[1])
+         if not (0 < topk <= 32):
+@@ -368,6 +377,7 @@ def fold_spec(self, m: int, hidden: int) -> tuple[str, int, bool, int, bool] | N
+             or idx.device != dev
+             or idx.dtype not in (torch.int32, torch.int64)
+             or idx.stride(-1) != 1
++            or idx.data_ptr() % idx.element_size() != 0
+         ):
+             return None
+         scores = self.topk_score
+@@ -379,6 +389,7 @@ def fold_spec(self, m: int, hidden: int) -> tuple[str, int, bool, int, bool] | N
+             or scores.dtype != torch.float32
+             or scores.stride(0) != topk
+             or scores.stride(1) != 1
++            or scores.data_ptr() % 4 != 0
+         ):
+             return None
+         if self.combine_format == "16e2m1xbf16":
+@@ -802,8 +813,10 @@ def _post_collapse_tuning_config(num_dynamic_inputs: int) -> TuningConfig:
+             for i in range(1, num_dynamic_inputs)
+         ),
+         use_cold_l2_cache=True,
+-        # TP peers with replicated residual streams must pick the same RMS reduction partition.
+-        distributed_tuning_strategy=DistributedTuningStrategy.PARALLEL,
++        # Tune locally without in-call collectives so ranks that diverge across the
++        # split-vs-mega_mhc cutoff (1023 vs 1024) or ADP shapes never stall; models with
++        # replicated streams unify winners via AutoTuner.post_tune_merge_tactics().
++        distributed_tuning_strategy=DistributedTuningStrategy.INDEPENDENT,
+     )
+ 
+ 
+@@ -1060,7 +1073,7 @@ def mhc_post_collapse_norm(
+     extra: list[torch.Tensor] = []
+ 
+     if isinstance(x_prev, MoeCombinePlane):
+-        spec = x_prev.fold_spec(m, hidden)
++        spec = x_prev.fold_spec(m, hidden, residual_prev.device)
+         if spec is None:
+             x_prev = x_prev.finalize()
+         else:
+@@ -1141,9 +1154,7 @@ def mhc_post_collapse_norm(
+         or os.getenv("FORCE_MHC_KERNEL_DETERMINISTIC", "0") == "1"
+     )
+     tuner = AutoTuner.get()
+-    # Keep small-M inference off the autotuner fast-path, but let every rank enter choose_one()
+-    # while tuning so PARALLEL rank-agreement collectives never stall under attention DP.
+-    if (m <= _sm_count() and not tuner.is_tuning_mode) or force_deterministic:
++    if m <= _sm_count() or force_deterministic:
+         return runner(
+             inputs,
+             tactic=_vectors(m, hidden),

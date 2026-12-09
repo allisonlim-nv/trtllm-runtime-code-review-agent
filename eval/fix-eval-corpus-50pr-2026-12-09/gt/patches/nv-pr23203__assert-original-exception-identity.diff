@@ -1,0 +1,20 @@
+--- a/tests/unittest/_torch/modules/dwdp/test_dwdp_setup_lifecycle.py
++++ b/tests/unittest/_torch/modules/dwdp/test_dwdp_setup_lifecycle.py
+@@ -367,7 +367,7 @@ def fake_unmap(va: int, size: int) -> None:
+             lambda ptr, shape, dtype, device_id: torch.empty(shape, dtype=dtype),
+         )
+ 
+-        with pytest.raises(type(injected)):
++        with pytest.raises(type(injected)) as exc_info:
+             WeightBuffer.create(
+                 layer_weight_specs=specs,
+                 handles=handles,
+@@ -378,6 +378,8 @@ def fake_unmap(va: int, size: int) -> None:
+                 num_slots=2,
+             )
+ 
++        assert exc_info.value is injected
++
+         assert len(reserved) == 2
+         assert sorted(freed) == sorted(reserved)
+         # w1 mnnvl + w1 post page 0 + w2 mnnvl + w2 post page 0 (all 4 unmapped once)

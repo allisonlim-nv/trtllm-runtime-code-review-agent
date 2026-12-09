@@ -1,0 +1,155 @@
+{
+  "pr": 23477,
+  "n_eligible_comments": 13,
+  "n_issues": 7,
+  "n_implemented": 4,
+  "issues": [
+    {
+      "issue_id": "nv-pr23477::responses-parser-ignores-thinking-kwarg",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/llmapi/reasoning_parser.py",
+      "claim": "Qwen4ReasoningParser reads only `enable_thinking`, but Responses passes the original `chat_template_kwargs` with `thinking=false`. An answer without `</think>` is then classified as reasoning instead of output text. The kwargs should be normalized or the resolved mode passed, with Responses tests for thinking on and off.",
+      "evidence_comment_ids": [
+        4835715519
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "The CodeRabbit comment is marked 'Addressed in commit 0268a09', which is in the commits list.",
+      "priority": "P1",
+      "snap_id": "nv-pr23477",
+      "pr": 23477
+    },
+    {
+      "issue_id": "nv-pr23477::qwen4-structured-output-hook-missing",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/serve/extensions/qwen4.py",
+      "claim": "Qwen4ServingExtension is not registered for the `qwen4` reasoning parser and has no structured_output_format hook. With thinking off and a JSON response_format, the grammar still requires a reasoning block. The hook should return None when thinking is off and start inside the prefilled `<think>` block when on, with tests for both modes.",
+      "evidence_comment_ids": [
+        4835715524,
+        4835879407
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Wanli-Jiang replied 'Fixed in 0268a096', registering the extension for reasoning_parsers=(\"qwen4\",) with the structured_output_format hook and tests. The commit message of 0268a09 also says 'Add Qwen4 structured-output hook'.",
+      "priority": "P1",
+      "snap_id": "nv-pr23477",
+      "pr": 23477
+    },
+    {
+      "issue_id": "nv-pr23477::chat-prepare-resource-dispatch-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/serve/render/chat.py",
+      "claim": "No test calls `prepare_chat_request()` with Qwen4 RenderResources. If the resource-aware extension dispatch reverted to `apply_chat_extensions(request)`, reasoning_effort mapping would silently break while the tests still pass. A test should assert that `reasoning_effort=\"none\"` yields `chat_template_kwargs == _OFF`.",
+      "evidence_comment_ids": [
+        4835715527
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "The CodeRabbit comment is marked 'Addressed in commit bf05eb5', which is in the commits list.",
+      "priority": "P2",
+      "snap_id": "nv-pr23477",
+      "pr": 23477
+    },
+    {
+      "issue_id": "nv-pr23477::truncate-kv-cache-qwen4-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/serve/resource_governor.py",
+      "claim": "No test drives `ResourceGovernor._truncate_kv_cache` with Qwen4 resources. If `res` stopped being forwarded, Qwen4 normalization would be skipped for the truncation messages and the truncation prefix could diverge from the generation prefix. A test with a KVCacheTruncateRequest carrying `reasoning_effort=\"none\"` should assert `_OFF` in `tok.calls`.",
+      "evidence_comment_ids": [
+        4835715531
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "unclear",
+      "implementation_evidence": "The thread is resolved, but there is no author reply or commit reference that addresses it.",
+      "priority": "P2",
+      "snap_id": "nv-pr23477",
+      "pr": 23477
+    },
+    {
+      "issue_id": "nv-pr23477::streaming-reasoning-tool-call-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/serve/tool_parser/tool_parser_factory.py",
+      "claim": "The combined Qwen4 reasoning and tool-call parser path is tested only in whole-text mode. A streaming regression could lose or duplicate a call or its arguments. A split-chunk integration test should assert the assembled call.",
+      "evidence_comment_ids": [
+        4835715537
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "unclear",
+      "implementation_evidence": "The thread is resolved, but there is no author reply or commit reference that addresses it.",
+      "priority": "P2",
+      "snap_id": "nv-pr23477",
+      "pr": 23477
+    },
+    {
+      "issue_id": "nv-pr23477::normalize-kwargs-contradiction-prompt-resolved-mode",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/llmapi/reasoning_parser.py",
+      "claim": "For a Jinja template that reads `reasoning_effort=\"off\"` but still prefills `<think>`, the server passes `enable_thinking=True` and retains the original effort. Qwen4 kwargs normalization then raises a contradiction ValueError in postprocessing. The prompt-resolved mode should be kept separate from unresolved request controls, with a retained-effort test case.",
+      "evidence_comment_ids": [
+        4835850135
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Commit 0268a09 is titled 'Add Qwen4 structured-output hook and honor prompt-resolved thinking mode' and landed after the comment at 04:14. The thread is resolved. There is no explicit author reply for this comment.",
+      "priority": "P2",
+      "snap_id": "nv-pr23477",
+      "pr": 23477
+    },
+    {
+      "issue_id": "nv-pr23477::structured-output-grammar-prompt-resolved-thinking",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/serve/extensions/qwen4.py",
+      "claim": "Sampling params are built before prompt rendering, so the structured-output hook selects raw JSON from request kwargs. For a fixed Jinja template ending in `<think>` with `enable_thinking=False`, the prompt resolves to thinking on. The JSON then lands in reasoning_content and the answer content is empty. The constraint should be rebuilt after prompt resolution.",
+      "evidence_comment_ids": [
+        4835950076,
+        4836415421,
+        4850580418
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "no",
+      "implementation_evidence": "Wanli-Jiang declined to fix it in this PR as out of scope and deferred it to follow-up PR #23619. No commit in this PR addresses it.",
+      "priority": "P1",
+      "snap_id": "nv-pr23477",
+      "pr": 23477
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 2940,
+    "prompt_tokens": 24268,
+    "total_tokens": 27208,
+    "completion_tokens_details": {
+      "reasoning_tokens": 727,
+      "text_tokens": 2213
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 24264,
+      "cache_creation_tokens": 24264,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 24264,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 24264,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

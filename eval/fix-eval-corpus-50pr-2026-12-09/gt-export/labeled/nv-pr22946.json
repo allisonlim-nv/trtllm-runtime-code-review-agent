@@ -1,0 +1,231 @@
+{
+  "pr": 22946,
+  "n_eligible_comments": 11,
+  "n_issues": 11,
+  "n_implemented": 11,
+  "issues": [
+    {
+      "issue_id": "nv-pr22946::beam-final-length-assertion",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/sampler/test_beam_search.py",
+      "claim": "The beam finalization test would still pass if finalization dropped the last token from every beam. The test needs to assert that each returned beam has exactly max_tokens tokens before slicing for the callback comparison.",
+      "evidence_comment_ids": [
+        4705398945,
+        4734502096
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Fixed in 59213598c...': added an exact max_tokens length assertion before slicing each returned beam. CodeRabbit also marked it 'Addressed in commit 5921359'.",
+      "priority": "P2",
+      "snap_id": "nv-pr22946",
+      "pr": 22946
+    },
+    {
+      "issue_id": "nv-pr22946::logprob-key-matches-sampled-token",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/sampler/test_beam_search.py",
+      "claim": "The logprobs=0 test only checks the number of logprob dictionaries. It should also check that each dictionary is keyed by exactly the corresponding sampled token in beam.token_ids.",
+      "evidence_comment_ids": [
+        4705398959,
+        4734502215
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Fixed in 59213598c...': each logprob dictionary is now checked to contain exactly the corresponding sampled token, using strict pairing. CodeRabbit marked it 'Addressed in commit 5921359'.",
+      "priority": "P2",
+      "snap_id": "nv-pr22946",
+      "pr": 22946
+    },
+    {
+      "issue_id": "nv-pr22946::cba-raw-score-independent-expected",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/sampler/test_beam_search.py",
+      "claim": "The CBA cumulative log-prob test only compares the penalty-off and penalty-on runs with each other, so identical wrong scores would pass. It should compare each stored raw score with an independent expected value: -1.0 for the seeded path and -2.0 + log_softmax(logits[0])[end_id] for the EOS path.",
+      "evidence_comment_ids": [
+        4705398971,
+        4734502360
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Fixed in 59213598c...': both penalty-off and penalty-on runs now check raw scores against the independent expectations. CodeRabbit marked it addressed in commit 5921359.",
+      "priority": "P2",
+      "snap_id": "nv-pr22946",
+      "pr": 22946
+    },
+    {
+      "issue_id": "nv-pr22946::harvested-entry-preserved-after-second-step",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/sampler/test_beam_search.py",
+      "claim": "After the second step, the stop-word harvest test only checks the entry count and the finished flag. A regression that overwrote the stored tokens without adding an entry would pass. The test should snapshot the entry's tokens, length and scores after step one and assert they are unchanged after step two.",
+      "evidence_comment_ids": [
+        4705398978,
+        4734502480
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Fixed in 59213598c...': tokens, length, raw score and normalized score are snapshotted after the first step and asserted preserved after the second. CodeRabbit marked it addressed in commit 5921359.",
+      "priority": "P2",
+      "snap_id": "nv-pr22946",
+      "pr": 22946
+    },
+    {
+      "issue_id": "nv-pr22946::per-request-tensor-params",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/sampler/test_beam_search.py",
+      "claim": "The tensor-valued cases give every request the same length penalty and diversity rate. A regression where beam_candidate_topk reads only element 0 or broadcasts would go undetected. The cases should use different values per request and compute the full-matrix reference row-wise.",
+      "evidence_comment_ids": [
+        4715345701,
+        4734502577
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Fixed in 59213598c...': tensor cases use different parameter values per request, with a row-wise full-matrix reference. CodeRabbit marked it addressed in commit 5921359.",
+      "priority": "P2",
+      "snap_id": "nv-pr22946",
+      "pr": 22946
+    },
+    {
+      "issue_id": "nv-pr22946::assert-no-cuda-graph-for-width-profile",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tests/unittest/_torch/sampler/test_beam_search.py",
+      "claim": "The engine fixture should assert `not with_cuda_graph_and_overlap` when width_profile != 'default'. Otherwise a width_four_* request silently ignores execution_mode and instantiates duplicate width-4 engines.",
+      "evidence_comment_ids": [
+        4734588769,
+        4734874758
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Fixed in 5b62d784...': added `assert not with_cuda_graph_and_overlap` for non-default width profiles.",
+      "priority": "P2",
+      "snap_id": "nv-pr22946",
+      "pr": 22946
+    },
+    {
+      "issue_id": "nv-pr22946::v2-block-reuse-beam-coverage",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tests/unittest/_torch/sampler/test_beam_search.py",
+      "claim": "Removing the non-disaggregated real-model V2 block-reuse beam-search test drops the only such coverage in this directory. The author should either confirm the disaggregated V2 test is sufficient or keep a lightweight V2-only cold-vs-reused check.",
+      "evidence_comment_ids": [
+        4734588771,
+        4736862520
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Added in 554344c6ce': the existing TinyLlama reference engine now repeats both prompts when V2 reuse is enabled, requires at least one cached block, and compares every beam with its first result. No extra engine or test instance.",
+      "priority": "P1",
+      "snap_id": "nv-pr22946",
+      "pr": 22946
+    },
+    {
+      "issue_id": "nv-pr22946::document-vbws-removed-e2e-params",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tests/unittest/_torch/sampler/test_beam_search.py",
+      "claim": "The PR removes the VBWS length_penalty, beam_search_diversity_rate and early_stopping e2e parameterizations. This should be documented in the PR description, or one combined widening case should be kept on the shared width_four_eager engine.",
+      "evidence_comment_ids": [
+        4734588775,
+        4736863156
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied that the removal is now documented in the PR description and that no combined case is added. This takes the documentation option; it is a description edit, not a code change.",
+      "priority": "P2",
+      "snap_id": "nv-pr22946",
+      "pr": 22946
+    },
+    {
+      "issue_id": "nv-pr22946::remove-force-ampere-param-validation",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tests/unittest/_torch/sampler/test_beam_search.py",
+      "claim": "@force_ampere on TestParameterValidation is no longer needed now that it uses the shared DummyModel width_four_eager fixture instead of Qwen3-0.6B. It should be removed so the checks also run on B200 and Hopper.",
+      "evidence_comment_ids": [
+        4734588778,
+        4734874949
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Fixed in 5b62d784...': removed the class-level force_ampere marker from the DummyModel parameter-validation group.",
+      "priority": "P2",
+      "snap_id": "nv-pr22946",
+      "pr": 22946
+    },
+    {
+      "issue_id": "nv-pr22946::stale-docstring-test-reference",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tests/unittest/_torch/sampler/test_beam_search.py",
+      "claim": "The docstring in llm_request.py:1229 still references the removed test `test_vbws_cpp_formula_matches_past_array_end`. It should reference `test_vbws_beam_width_by_iter_follows_array`.",
+      "evidence_comment_ids": [
+        4734588784,
+        4734875133
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Fixed in 5b62d784...': updated the llm_request.py docstring to reference test_vbws_beam_width_by_iter_follows_array.",
+      "priority": "P2",
+      "snap_id": "nv-pr22946",
+      "pr": 22946
+    },
+    {
+      "issue_id": "nv-pr22946::add-type-annotations-tests",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tests/unittest/_torch/sampler/test_beam_search.py",
+      "claim": "The newly added test functions and TestParameterValidation methods need `-> None` return annotations, plus parameter annotations on test_use_beam_search_disabled_rejects_multiple_returns, per CODING_GUIDELINES.md.",
+      "evidence_comment_ids": [
+        4734588788,
+        4734875302
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Fixed in 5b62d784...': added return annotations to the test functions and parameter-validation methods, plus `bool | None` on the disabled-beam-search parameter.",
+      "priority": "P2",
+      "snap_id": "nv-pr22946",
+      "pr": 22946
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 3729,
+    "prompt_tokens": 20980,
+    "total_tokens": 24709,
+    "completion_tokens_details": {
+      "reasoning_tokens": 546,
+      "text_tokens": 3183
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 20976,
+      "cache_creation_tokens": 20976,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 20976,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 20976,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

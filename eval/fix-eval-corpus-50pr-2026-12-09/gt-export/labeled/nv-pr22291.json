@@ -1,0 +1,153 @@
+{
+  "pr": 22291,
+  "n_eligible_comments": 8,
+  "n_issues": 7,
+  "n_implemented": 7,
+  "issues": [
+    {
+      "issue_id": "nv-pr22291::minimax-sm107-tp2-breakable-unfused-projection",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/modeling_v2/models/minimax_m3/minimax_m3_nvfp4__sm_107__tp2/modeling.py",
+      "claim": "The sm107 tp2 target accepts a breakable prefill graph when fuse_qkv_index_projection=False. Resolution succeeds and the sparse-layer attention path then raises RuntimeError in the forward pass, so `auto` cannot fall back. The combination should raise NoTarget at resolution and name the target and feature. A routing regression test should cover it, including the flag true and prefill-graph-disabled cases.",
+      "evidence_comment_ids": [
+        4576871421,
+        4594867542
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied that minimax_m3/routing.py now refuses breakable on sm107 tp2 when fuse_qkv_index_projection is disabled (commit 3d02a2f386). The same commit added test_minimax_m3_sm107_tp2_breakable_requires_fused_projection, covering flag False/breakable, True/breakable and False/disabled.",
+      "priority": "P1",
+      "snap_id": "nv-pr22291",
+      "pr": 22291
+    },
+    {
+      "issue_id": "nv-pr22291::undeclared-deployments-feature-refusal",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/modeling_v2/_features.py",
+      "claim": "step_targets falls back to (deployment,) when no targets are declared. A deployment that declares no step targets then becomes subject to feature refusal, e.g. a breakable prefill graph with no PrefillCudaGraph declaration. This contradicts the PR's stated contract that such deployments are unchanged. Either exempt them from enforcement, or fix the contract and tests.",
+      "evidence_comment_ids": [
+        4583551519
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "The CodeRabbit comment carries the marker 'Addressed in commit 567051b', and the thread is resolved. 567051b is not in the supplied commit list.",
+      "priority": "P1",
+      "snap_id": "nv-pr22291",
+      "pr": 22291
+    },
+    {
+      "issue_id": "nv-pr22291::glm52-high-throughput-missing-prefillcudagraph",
+      "source": "human_runtime",
+      "author_login": "Wanli-Jiang",
+      "path": "tensorrt_llm/_torch/modeling_v2/models/glm_moe_dsa/glm_5_2_nvfp4__sm_107__low_latency/modeling.py",
+      "claim": "glm_5_2_nvfp4__sm_107__high_throughput declares no PrefillCudaGraph support, so breakable prefill is now refused there. Its route refuses only piecewise, and its attention runs through eager_on_graph. Downstream #21585 context workers use breakable prefill under modeling_v2=\"require\" and would fail at load. The target should declare PrefillCudaGraph.supported for breakable.",
+      "evidence_comment_ids": [
+        4597539781
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Done in commit 3d02a2f386'. ModelingV2Glm52Nvfp4Sm107HighThroughput now declares step_targets=(PrefillTarget, DecodeTarget) with @PrefillCudaGraph.supported for BREAKABLE, and test_glm52_high_throughput_prefill_cuda_graph was added.",
+      "priority": "P1",
+      "snap_id": "nv-pr22291",
+      "pr": 22291
+    },
+    {
+      "issue_id": "nv-pr22291::router-index-docs-stale-feature-declaration",
+      "source": "human_runtime",
+      "author_login": "Wanli-Jiang",
+      "path": "tensorrt_llm/_torch/modeling_v2/_router_index.py",
+      "claim": "The _router_index.py module docstring still says CUDA graph settings are not routing inputs. The README Routing section documents only moe_impls_honored. Both should be updated so target authors know to declare PrefillCudaGraph and step_targets.",
+      "evidence_comment_ids": [
+        4597539796
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied that commit 3d02a2f386 updated the _router_index.py docstring and README.md, which now documents step_targets and @PrefillCudaGraph.supported in the checklist and Routing section.",
+      "priority": "P2",
+      "snap_id": "nv-pr22291",
+      "pr": 22291
+    },
+    {
+      "issue_id": "nv-pr22291::feature-gap-ignores-deployment-level-declarations",
+      "source": "human_runtime",
+      "author_login": "Wanli-Jiang",
+      "path": "tensorrt_llm/_torch/modeling_v2/_features.py",
+      "claim": "When deployment.step_targets is set, Feature.gap skips the deployment class itself. Decorators on the ModelCore class are silently ignored. @MoeLoadBalancer.supported on the ModelCore, as README.md:486 instructs, falsely declines EPLB. @BasicFeature.unsupported() on such a class is silently skipped. gap should honor deployment-level declarations or raise.",
+      "evidence_comment_ids": [
+        4835112146
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Fixed in commit c7921ccca2'. Annotations are now enforced only on the innermost step-target classes, and decorating an outer class that defines step_targets raises TypeError. DeepSeek R1 and V4.1 dep moved @MoeLoadBalancer.supported onto PrefillTarget/DecodeTarget. test_feature_decorators_are_on_innermost_step_targets was added. The commit list also has b5fbdd41 'enforce innermost-target annotation'.",
+      "priority": "P1",
+      "snap_id": "nv-pr22291",
+      "pr": 22291
+    },
+    {
+      "issue_id": "nv-pr22291::pre-defaults-resolve-basic-feature-check",
+      "source": "human_runtime",
+      "author_login": "Wanli-Jiang",
+      "path": "tensorrt_llm/_torch/modeling_v2/_router_index.py",
+      "claim": "For V2-only architectures, model_loader calls modeling_v2_resolve before get_model_defaults() and _validate_and_adjust_mamba_snapshot_config(). enable_block_reuse, cuda_graph_config and the overlap scheduler default on at that point. A target declaring @BasicFeature.unsupported() therefore raises ValueError before the defaults can disable the feature. The pre-defaults call should skip basic feature checks.",
+      "evidence_comment_ids": [
+        4835112151
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Fixed in commit c7921ccca2'. _router_index.py adds without_feature_checks(), and ModelLoader.load_config_with_defaults wraps its pre-defaults resolve with it. Feature checks are deferred to load_config after defaults are applied. test_v2_only_basic_feature_check_runs_after_model_defaults was added.",
+      "priority": "P1",
+      "snap_id": "nv-pr22291",
+      "pr": 22291
+    },
+    {
+      "issue_id": "nv-pr22291::qwen3-8-flash-next-fp8-missing-step-targets",
+      "source": "human_runtime",
+      "author_login": "Wanli-Jiang",
+      "path": "tensorrt_llm/_torch/modeling_v2/FEATURES.md",
+      "claim": "qwen3_8_flash_next_fp8__sm_10x__default supports breakable prefill like the NVFP4 target but lacks step_targets, so it logs a false non-support warning. It should declare them. The FP8, DeepSeek-V4.1 dep2 and M3.1 target cells should also be added to the feature guide and known gaps.",
+      "evidence_comment_ids": [
+        4835112160
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied 'Fixed in commits c7921ccca2 (and AdvancedFeature unification)'. The qwen3_8 FP8 target now declares step_targets and @PrefillCudaGraph.supported. DeepSeek-V4.1 dep2/dep/tep8, Kimi-K3 sm107 and MiniMax-M3/M3.1 targets are declared and documented in FEATURES.md. PrefillCudaGraph also defaults warning_if_not_support=False.",
+      "priority": "P2",
+      "snap_id": "nv-pr22291",
+      "pr": 22291
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 3463,
+    "prompt_tokens": 20429,
+    "total_tokens": 23892,
+    "completion_tokens_details": {
+      "reasoning_tokens": 626,
+      "text_tokens": 2837
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 20425,
+      "cache_creation_tokens": 20425,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 20425,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 20425,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

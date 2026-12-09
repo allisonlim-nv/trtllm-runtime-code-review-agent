@@ -1,0 +1,182 @@
+--- a/tensorrt_llm/_torch/pyexecutor/grammar_matcher.py
++++ b/tensorrt_llm/_torch/pyexecutor/grammar_matcher.py
+@@ -1,11 +1,8 @@
+ # SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ # SPDX-License-Identifier: Apache-2.0
+-import hashlib
+ import os
+-import threading
+ from abc import ABC, abstractmethod
+-from collections import OrderedDict
+-from typing import Iterator, Optional
++from typing import Optional
+ 
+ import llguidance
+ import llguidance.torch
+@@ -282,166 +279,3 @@ def create(
+ 
+         return LLGuidanceMatcher(matcher, self._tokenizer.eos_token,
+                                  self._vocab_size)
+-
+-
+-# The JSON Schema keywords the auto backend lets llguidance handle. Anything else (allOf/anyOf/oneOf, $ref, prefixItems,
+-# patternProperties, pattern, format, enum/const, not, if/then/else, ...) is composed or interpreted differently by the
+-# two backends, so a schema that uses one stays on xgrammar.
+-_ANNOTATION_KEYWORDS = frozenset(
+-    ("title", "description", "default", "examples", "$schema", "$comment"))
+-_NUMERIC_BOUNDS = frozenset(
+-    ("minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum"))
+-_ALLOWED_KEYWORDS = _ANNOTATION_KEYWORDS | _NUMERIC_BOUNDS | frozenset(
+-    ("type", "properties", "additionalProperties", "required", "items",
+-     "minLength", "maxLength"))
+-
+-
+-def _subschemas(node: dict) -> Iterator[dict]:
+-    """The schemas directly below a schema node, for the allowed keywords."""
+-    if isinstance(node.get("properties"), dict):
+-        yield from node["properties"].values()
+-    for key in ("additionalProperties", "items"):
+-        if key in node:
+-            yield node[key]
+-
+-
+-def _schema_suits_llguidance(schema_json: str) -> bool:
+-    """True when a JSON schema has a string with a length bound and uses only keywords both backends read alike.
+-
+-    xgrammar fills the bitmask of a state inside such a string by checking many tokens against the length counter
+-    (milliseconds per row), which llguidance does far faster; every other shape is cheaper in xgrammar. The whole
+-    schema is walked (iteratively, so a deeply nested one cannot overflow the stack): objects with
+-    ``properties``/``required``/``additionalProperties``, arrays with one ``items`` schema, strings with length
+-    bounds and integers with numeric bounds qualify, annotations are ignored (their contents are not walked), and any
+-    other keyword keeps the schema on xgrammar.
+-    """
+-    import json
+-    try:
+-        schema = json.loads(schema_json) if isinstance(schema_json,
+-                                                       str) else schema_json
+-    except (ValueError, RecursionError):
+-        return False
+-
+-    bounded = False
+-    stack = [schema]
+-    while stack:
+-        node = stack.pop()
+-        if isinstance(node, bool):  # additionalProperties: true/false
+-            continue
+-        if not isinstance(node, dict) or not node.keys() <= _ALLOWED_KEYWORDS:
+-            return False
+-        t = node.get("type")
+-        types = t if isinstance(t, list) else [t]
+-        if not all(isinstance(x, str) for x in types):
+-            return False
+-        if ("minLength" in node or "maxLength" in node):
+-            if "string" not in types:
+-                return False
+-            bounded = True
+-        if node.keys() & _NUMERIC_BOUNDS and types != ["integer"]:
+-            return False  # a bounded number differs between the backends
+-        properties = node.get("properties")
+-        if properties is not None and not (isinstance(properties, dict)
+-                                           and "object" in types):
+-            return False
+-        required = node.get("required")
+-        if required is not None and not (isinstance(required, list) and all(
+-                isinstance(x, str) and x in (properties or {})
+-                for x in required)):
+-            return False
+-        if "items" in node and (not isinstance(node["items"], dict)
+-                                or "array" not in types):
+-            return False
+-        stack.extend(_subschemas(node))
+-    return bounded
+-
+-
+-def _strict_json_schema(schema_json: str) -> str:
+-    """The schema with xgrammar's strict default made explicit, for llguidance.
+-
+-    xgrammar rejects properties a schema does not declare; llguidance treats an omitted ``additionalProperties`` as
+-    true. Without this, the two backends would allow different outputs for the same schema. Only meant for schemas
+-    that passed ``_schema_suits_llguidance``.
+-    """
+-    import json
+-    schema = json.loads(schema_json)
+-    stack = [schema]
+-    while stack:
+-        node = stack.pop()
+-        if not isinstance(node, dict):
+-            continue
+-        if "properties" in node and "additionalProperties" not in node:
+-            node["additionalProperties"] = False
+-        stack.extend(_subschemas(node))
+-    return json.dumps(schema)
+-
+-
+-class AutoMatcherFactory(GrammarMatcherFactory):
+-    """xgrammar, except llguidance for JSON schemas with length-bounded strings (see _schema_suits_llguidance).
+-
+-    Both matchers fill the same bitmask layout, so requests of both kinds can share a batch. A schema is given to
+-    llguidance with xgrammar's strict object default only when it uses nothing but the keywords the two backends read
+-    alike (objects, arrays, bounded strings and integers). Object and array strictness are then the same; string
+-    contents follow llguidance (it rejects some escapes and raw characters xgrammar accepts, and the reverse inside
+-    a length-bounded string). A schema that llguidance cannot compile falls back to xgrammar.
+-    """
+-
+-    # The classification of a schema is memoized by the hash of its text; the memo holds at most this many entries,
+-    # least recently used first out, so its size does not grow with the schemas the server sees.
+-    _MEMO_ENTRIES = 256
+-
+-    def __init__(self,
+-                 guided_decoding_config: GuidedDecodingConfig,
+-                 vocab_size_padded: int,
+-                 max_num_draft_tokens: int = 0) -> None:
+-        super().__init__()
+-        self._xgrammar = XGrammarMatcherFactory(
+-            guided_decoding_config,
+-            vocab_size_padded,
+-            max_num_draft_tokens=max_num_draft_tokens)
+-        self._llguidance = None
+-        try:
+-            if guided_decoding_config.tokenizer_str is not None and len(
+-                    guided_decoding_config.stop_token_ids or []) == 1:
+-                self._llguidance = LLGuidanceMatcherFactory(
+-                    guided_decoding_config, vocab_size_padded)
+-        except Exception as e:  # keep xgrammar for everything
+-            logger.warning(
+-                f"Auto guided backend: llguidance is unavailable ({e}); using xgrammar only."
+-            )
+-        self._bounded: "OrderedDict[bytes, bool]" = OrderedDict()
+-        self._bounded_lock = threading.Lock()
+-
+-    def _is_bounded(self, guide: str) -> bool:
+-        # create() runs on the build pool: every access to the shared memo holds the lock, the schema walk does not.
+-        key = hashlib.sha1(guide.encode(), usedforsecurity=False).digest()
+-        with self._bounded_lock:
+-            bounded = self._bounded.get(key)
+-            if bounded is not None:
+-                self._bounded.move_to_end(key)
+-                return bounded
+-        bounded = _schema_suits_llguidance(guide)
+-        with self._bounded_lock:
+-            self._bounded[key] = bounded
+-            self._bounded.move_to_end(key)
+-            while len(self._bounded) > self._MEMO_ENTRIES:
+-                self._bounded.popitem(last=False)
+-        return bounded
+-
+-    def create(self,
+-               guided_decoding_params: GuidedDecodingParams) -> GrammarMatcher:
+-        if (self._llguidance is not None
+-                and guided_decoding_params.guide_type
+-                == GuidedDecodingParams.GuideType.JSON_SCHEMA):
+-            guide = guided_decoding_params.guide
+-            if self._is_bounded(guide):
+-                try:
+-                    return self._llguidance.create(
+-                        GuidedDecodingParams(
+-                            GuidedDecodingParams.GuideType.JSON_SCHEMA,
+-                            _strict_json_schema(guide)))
+-                except Exception as e:
+-                    logger.warning(
+-                        f"Auto guided backend: llguidance rejected the schema ({e}); using xgrammar."
+-                    )
+-        return self._xgrammar.create(guided_decoding_params)

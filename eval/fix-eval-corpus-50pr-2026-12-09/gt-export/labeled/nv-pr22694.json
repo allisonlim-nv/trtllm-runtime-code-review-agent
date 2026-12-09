@@ -1,0 +1,610 @@
+{
+  "pr": 22694,
+  "n_eligible_comments": 30,
+  "n_issues": 29,
+  "n_qualifying": 4,
+  "issues": [
+    {
+      "issue_id": "nv-pr22694::swa-resolve-gated-by-inputs-ready",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/attention/backends/sparse/csa2/direct_decode.py",
+      "claim": "With PDL, main_ready=True and inputs_ready=False preloads main rows but SWA slots may not be visible; early SWA resolution should be gated by inputs_ready, otherwise decode may record -1 before the wait and omit a valid row after the wait.",
+      "evidence_comment_ids": [
+        4642355424
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Comment marked 'Addressed in commit cc714bc' (Harden SM107 decode readiness and cluster selection).",
+      "priority": "P1",
+      "qualifying": true,
+      "snap_id": "nv-pr22694",
+      "pr": 22694
+    },
+    {
+      "issue_id": "nv-pr22694::main-prewait-pdl-test-missing",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/attention/backends/sparse/csa2/direct_decode.py",
+      "claim": "No test exercises main prewait (main_ready=True, inputs_ready=False) with a PDL producer publishing query/SWA slots, so a regression consuming SWA slots before ready could pass.",
+      "evidence_comment_ids": [
+        4642355433
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Marked 'Addressed in commit cc714bc'.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22694",
+      "pr": 22694
+    },
+    {
+      "issue_id": "nv-pr22694::four-query-split-row-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/attention/backends/sparse/csa2/metadata.py",
+      "claim": "Block-select test only uses next_n=6 and bypasses the block_select_batch check in split_row_logits_heads on SM107; add a next_n=4 case verifying split-row planning and block_select_ launch against the non-fused path.",
+      "evidence_comment_ids": [
+        4642355435
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied that the candidate-source regression now runs with next_n=4, checks the split-head plan and block-select launch, compared to fallback (cc714bc).",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22694",
+      "pr": 22694
+    },
+    {
+      "issue_id": "nv-pr22694::lowm-query-mma-selector-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/attention/backends/sparse/csa2/module.py",
+      "claim": "_lowm_query_mma_options and its two callers lack direct tests; wrong selection of BF16 dequant options could pass under tolerant numeric tests.",
+      "evidence_comment_ids": [
+        4642355439
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied selector test now covers shapes, 8/9-row boundary, zero rows, SM103, and projection test records forwarded options (commit 3e6ee7ea54).",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22694",
+      "pr": 22694
+    },
+    {
+      "issue_id": "nv-pr22694::reindex-cluster-size-device-max",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/attention/backends/sparse/csa2/reindex_select.py",
+      "claim": "reindex_select_applies admits the fused path on SM107 without checking that the cluster size from cluster_for_rows fits the device max cluster size; ReindexSelectKernel.__init__ can raise ValueError instead of falling back to the two-launch path.",
+      "evidence_comment_ids": [
+        4642355446
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Marked 'Addressed in commit cc714bc' (Harden SM107 decode readiness and cluster selection).",
+      "priority": "P1",
+      "qualifying": true,
+      "snap_id": "nv-pr22694",
+      "pr": 22694
+    },
+    {
+      "issue_id": "nv-pr22694::shared-expert-fusion-rows-above-8-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/models/modeling_deepseekv4.py",
+      "claim": "Test for shared-expert SwiGLU fusion only covers m=6; SM107 fusion regime with rows 9-16 (mma_options=None) is untested.",
+      "evidence_comment_ids": [
+        4642355450
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Marked 'Addressed in commit cc714bc'.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22694",
+      "pr": 22694
+    },
+    {
+      "issue_id": "nv-pr22694::engram-pair-gather-no-regression-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/models/modeling_deepseekv41.py",
+      "claim": "The deferred Engram KV pair gather in `_precompute_engram_kv_pair` has no test. A missing projection-stream wait, a duplicate gather for the second consumer, or a wrong pairing decision in `_engram_lookup_pair` would go undetected.",
+      "evidence_comment_ids": [
+        4642355459
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "The CodeRabbit comment is marked \"Addressed in commit cc714bc\", the follow-up commit \"Harden SM107 decode readiness and cluster selection\".",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22694",
+      "pr": 22694
+    },
+    {
+      "issue_id": "nv-pr22694::mhc-weight-replacement-graph-replay-coverage",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/modules/mhc/hyper_connection.py",
+      "claim": "The split-boundary test only calls `fn.mul_()`, so the pointers stay equal and the copy branch for a replaced weight is never exercised. The test should replace `fn` after graph capture, call `cache_derived_state()`, replay the graph, and check that the captured buffer address is kept and the coefficients match the new weight.",
+      "evidence_comment_ids": [
+        4642355465
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "The author replied that the regression now replaces `fn` after graph capture, refreshes the derived state, and checks the retained buffer and the replayed coefficients (commit cc714bcc4c).",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22694",
+      "pr": 22694
+    },
+    {
+      "issue_id": "nv-pr22694::sm107-fc2-eligibility-tests",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/moe/fused_moe/trtllm_gen/decode_moe.py",
+      "claim": "The SM107 `_cute_fc2_fits` selector is only tested with varying row counts. Removing the weight-shape, `output2_scale_scalar`, or cubin-name checks would still pass, so unsupported inputs could reach the CuTe FC2 path. Per-restriction rejection tests are needed.",
+      "evidence_comment_ids": [
+        4642355472
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "The CodeRabbit comment is marked \"Addressed in commit cc714bc\".",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22694",
+      "pr": 22694
+    },
+    {
+      "issue_id": "nv-pr22694::indexer-test-assert-folded-finalizer-done",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/attention/sparse/csa2/test_indexer.py",
+      "claim": "The test only checks that `gvr_finalize` is non-None. It can still pass if GVR does not launch the folded finalizer during capture and the indexer falls back to the separate finalizer. It should assert `gvr_finalize[\"done\"]` after the real selector returns.",
+      "evidence_comment_ids": [
+        4642355479
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "The CodeRabbit comment is marked \"Addressed in commit cc714bc\".",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22694",
+      "pr": 22694
+    },
+    {
+      "issue_id": "nv-pr22694::indexer-test-visible-length-replay",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/attention/sparse/csa2/test_indexer.py",
+      "claim": "After `logits.neg_()` the expected selection does not depend on the visible length, so the test passes even if graph replay reuses stale visible lengths. It needs a replay with an ascending score ramp and a shortened row on backed pages, asserting that the reference selection changes.",
+      "evidence_comment_ids": [
+        4642355484
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "The CodeRabbit comment is marked \"Addressed in commit cc714bc\"; commit c68cb6f later added the short GVR graph replay tests.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22694",
+      "pr": 22694
+    },
+    {
+      "issue_id": "nv-pr22694::indexer-test-finalizer-output-order",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/attention/sparse/csa2/test_indexer.py",
+      "claim": "The test sorts `output` before comparing, so it would pass if GVR returned the right positions in the wrong order. Paged finalization must emit ascending logical positions, so `output.long()` should be compared directly with the sorted reference.",
+      "evidence_comment_ids": [
+        4642355493
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "The CodeRabbit comment is marked \"Addressed in commit cc714bc\".",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22694",
+      "pr": 22694
+    },
+    {
+      "issue_id": "nv-pr22694::reindex-select-metadata-only-replay",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/attention/sparse/csa2/test_reindex_select.py",
+      "claim": "The graph replay test changes Q/weights together with page-table/visibility metadata, so a replay that ignores metadata updates could still pass. Add a metadata-only replay compared against the two-launch path with fresh metadata, using an update that changes the reference selection.",
+      "evidence_comment_ids": [
+        4642355504
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Comment marked addressed in commit cc714bc; the author's later reply says the test has separate metadata-only and query-only replays.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22694",
+      "pr": 22694
+    },
+    {
+      "issue_id": "nv-pr22694::lowm-fc2-pin-fine-grained-sync",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/moe/test_moe_lowm_fc2.py",
+      "claim": "test_runner_forward_dispatch depends on the TLLM_USE_FINE_GRAINED_SYNC environment variable. The CuTe FC2 path is rejected when the variable is set, so the test must pin it to \"0\" via monkeypatch.",
+      "evidence_comment_ids": [
+        4642355513
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Comment marked 'Addressed in commit cc714bc'.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22694",
+      "pr": 22694
+    },
+    {
+      "issue_id": "nv-pr22694::cluster-limit-per-device-cache-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/kernels/blackwell/top_k/single_pass_multi_cta_radix_topk_cluster.py",
+      "claim": "The per-device max cluster size cache has no regression test. A bug that caches a single limit for all devices would pass the existing tests. Add a test that queries devices 0, 1, 0 with limits 16 and 8 and asserts 16, 8, 16 with one query per device.",
+      "evidence_comment_ids": [
+        4643364069
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "The author replied that the cache regression test was added in commit 3e6ee7ea54, and the comment is marked addressed.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22694",
+      "pr": 22694
+    },
+    {
+      "issue_id": "nv-pr22694::reindex-select-query-only-replay",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/attention/sparse/csa2/test_reindex_select.py",
+      "claim": "The rewritten graph replay test no longer replays with a changed query, so a captured fused kernel that reuses a stale query would still pass. Retain a query-only replay and compare it with a fresh forward(False) result whose selection differs.",
+      "evidence_comment_ids": [
+        4643364077
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "The author replied that the test now has separate metadata-only and query-only replays, in commit 3e6ee7ea54.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22694",
+      "pr": 22694
+    },
+    {
+      "issue_id": "nv-pr22694::shared-expert-mma-options-assert",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/modules/test_low_m_gemm.py",
+      "claim": "The shared-expert test only compares outputs, so it passes even if production passes the wrong MMA options (for example None at M=6). Record the options passed to both GEMMs and assert (True, False) at M=8 and None at M=9.",
+      "evidence_comment_ids": [
+        4643364085
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "The author replied that the regression now records the options passed to both GEMMs and asserts them, in commit 3e6ee7ea54.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22694",
+      "pr": 22694
+    },
+    {
+      "issue_id": "nv-pr22694::nvfp4-engine-test-swiglu-enum",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/moe/test_moe_nvfp4_engine.py",
+      "claim": "The test references ActivationType.SwiGlu, but the declared enum member is Swiglu. Both parameter cases raise AttributeError before reaching cache_derived_state.",
+      "evidence_comment_ids": [
+        4643364095
+      ],
+      "kind": null,
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "The author replied that the flag and its failing test were removed in commit 3e6ee7ea54, and a later review comment confirms no SwiGlu reference remains.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22694",
+      "pr": 22694
+    },
+    {
+      "issue_id": "nv-pr22694::main-prewait-unreachable",
+      "source": "human_runtime",
+      "author_login": "farazkh80",
+      "path": "tensorrt_llm/_torch/attention/backends/sparse/csa2/direct_decode.py",
+      "claim": "`_forward_direct` only sets `main_ready` when `inputs_ready` is also true, so the `main_prewait` specialization never runs in serving; dead/unwired path.",
+      "evidence_comment_ids": [
+        4658449179
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author replied that main_prewait specialization and its compile-key entry were removed, and the PDL regression test updated, in commit 3e6ee7ea54.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22694",
+      "pr": 22694
+    },
+    {
+      "issue_id": "nv-pr22694::sm107-fallback-silent",
+      "source": "human_runtime",
+      "author_login": "farazkh80",
+      "path": "tensorrt_llm/_torch/speculative/dspark_markov_chain.py",
+      "claim": "Shapes outside TP8 and batch 1-2 silently fall back to the old path without logging; should log once on fallback.",
+      "evidence_comment_ids": [
+        4658449182
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author added one-time info logs for SM107 fallback (unsupported TP, rejected batch/block/vocab geometry) in commit 3e6ee7ea54.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22694",
+      "pr": 22694
+    },
+    {
+      "issue_id": "nv-pr22694::smem-carveout-wrong-device",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/attention/backends/sparse/csa2/direct_decode.py",
+      "claim": "_set_smem_carveout applies to the current device (cuCtxGetDevice) while the kernel cache is keyed by q.device; if they differ, carveout is set on the wrong device and later calls reuse the kernel without carveout. Wrap in torch.cuda.device(q.device).",
+      "evidence_comment_ids": [
+        4662445388
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Comment marked 'Addressed in commit 6b745be'; commit 'Guard SM107 direct decode compilation by device' also present.",
+      "priority": "P1",
+      "qualifying": true,
+      "snap_id": "nv-pr22694",
+      "pr": 22694
+    },
+    {
+      "issue_id": "nv-pr22694::gr100-keys-as-m-dispatch-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/attention/backends/sparse/csa2/direct_decode.py",
+      "claim": "GR100 tests check only numerical results and don't assert that keys-as-M kernel variant is actually selected on SM107; dispatch could silently fall to head-as-M.",
+      "evidence_comment_ids": [
+        4662445393
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "unclear",
+      "implementation_evidence": "No 'addressed' marker; later commit 'Exercise the SM107 FC2 selector on Blackwell CI' is not clearly the same.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22694",
+      "pr": 22694
+    },
+    {
+      "issue_id": "nv-pr22694::engram-ctor-selection-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/models/modeling_deepseekv41.py",
+      "claim": "Tests bypass constructor selection of _engram_pair_on_consumer and schedule; add init test for SM107 TP8/TP4, SM103, attention-DP.",
+      "evidence_comment_ids": [
+        4662445398
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Comment marked 'Addressed in the latest update'.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22694",
+      "pr": 22694
+    },
+    {
+      "issue_id": "nv-pr22694::pdl-race-test-overlap-evidence",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/attention/sparse/csa2/test_direct_decode.py",
+      "claim": "The late_copy fixed-delay race test doesn't guarantee decode starts before SWA publication, so a kernel reading SWA indices before wait could still pass; add a checkpoint to prove ordering.",
+      "evidence_comment_ids": [
+        4662445403
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Comment marked 'Addressed in commit 6b745be'.",
+      "priority": "P1",
+      "qualifying": true,
+      "snap_id": "nv-pr22694",
+      "pr": 22694
+    },
+    {
+      "issue_id": "nv-pr22694::direct-decode-device-guard-regression-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/attention/backends/sparse/csa2/direct_decode.py",
+      "claim": "No regression test checks that cold compilation and _set_smem_carveout run on q.device, or that the caller's device is restored after success and failure. The existing tests would pass even if the torch.cuda.device(q.device) guard were removed.",
+      "evidence_comment_ids": [
+        4662810500
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "unclear",
+      "implementation_evidence": "The commit 'Guard SM107 direct decode compilation by device' adds the guard itself. Nothing shown confirms a device-context regression test was added.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22694",
+      "pr": 22694
+    },
+    {
+      "issue_id": "nv-pr22694::gvr-cta-cap-long-prefix-perf",
+      "source": "human_runtime",
+      "author_login": "longcheng-nv",
+      "path": "tensorrt_llm/_torch/attention/backends/sparse/csa2/indexer.py",
+      "claim": "The 4-CTA cap is keyed on reserved logits width, so graph replay with a 1M live prefix is slowed relative to uncapped GVR (B200: 23.8 vs 16.2 \u00b5s). The reviewer asked for an SM107 TP8 comparison with GVR hit counts at serving widths, and later suggested opting the tuned configuration into the cap while keeping existing routing elsewhere.",
+      "evidence_comment_ids": [
+        4676174621
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "no",
+      "implementation_evidence": "The author replied with SM107 microbenchmarks and a full-model TP8 A/B showing the cap neutral or better. No change to the routing or an opt-in was shown.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22694",
+      "pr": 22694
+    },
+    {
+      "issue_id": "nv-pr22694::gvr-graph-replay-short-visible-tail-test",
+      "source": "human_runtime",
+      "author_login": "longcheng-nv",
+      "path": "tests/unittest/_torch/attention/sparse/csa2/test_indexer.py",
+      "claim": "The graph-replay test never leaves fewer than 512 valid columns per row. It should replay with visible=[0, 511] and with a single valid page at visible>512, to check the -1 tail after the same output buffer held a full row.",
+      "evidence_comment_ids": [
+        4676174633
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "The author updated test_sm107_capped_gvr_masks_holes_during_graph_replay in cca80bf5e2. It replays with visible=[0, 511] and a one-valid-page row with visible=768, and compares the full row including the -1 tail.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22694",
+      "pr": 22694
+    },
+    {
+      "issue_id": "nv-pr22694::get-sm-version-device0",
+      "source": "human_runtime",
+      "author_login": "longcheng-nv",
+      "path": "tensorrt_llm/_torch/attention/backends/sparse/csa2/indexer.py",
+      "claim": "get_sm_version() reads CUDA device 0. For mixed-architecture GPUs, the 4-CTA cap and PDL setting should be selected from torch.cuda.get_device_capability(logits.device).",
+      "evidence_comment_ids": [
+        4676174639
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "no",
+      "implementation_evidence": "The author declined. The qualified SM107 TP8 deployment is homogeneous, and supporting mixed architectures would need a broader audit of device-0 dispatch checks.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22694",
+      "pr": 22694
+    },
+    {
+      "issue_id": "nv-pr22694::moe-lowm-fc2-patch-sm107",
+      "source": "human_runtime",
+      "author_login": "Wanli-Jiang",
+      "path": "tests/unittest/_torch/moe/test_moe_lowm_fc2.py",
+      "claim": "The test only uses a fake runner and meta tensors, so it should patch decode_moe.get_sm_version to 107 instead of skipping. That way the SM107 gate runs pre-merge on B200/B300.",
+      "evidence_comment_ids": [
+        4689685965
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "The commit 'Exercise the SM107 FC2 selector on Blackwell CI' matches this request.",
+      "priority": "P2",
+      "qualifying": false,
+      "snap_id": "nv-pr22694",
+      "pr": 22694
+    }
+  ],
+  "qualifying": [
+    {
+      "issue_id": "nv-pr22694::swa-resolve-gated-by-inputs-ready",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/attention/backends/sparse/csa2/direct_decode.py",
+      "claim": "With PDL, main_ready=True and inputs_ready=False preloads main rows but SWA slots may not be visible; early SWA resolution should be gated by inputs_ready, otherwise decode may record -1 before the wait and omit a valid row after the wait.",
+      "evidence_comment_ids": [
+        4642355424
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Comment marked 'Addressed in commit cc714bc' (Harden SM107 decode readiness and cluster selection).",
+      "priority": "P1",
+      "qualifying": true,
+      "snap_id": "nv-pr22694",
+      "pr": 22694
+    },
+    {
+      "issue_id": "nv-pr22694::reindex-cluster-size-device-max",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/attention/backends/sparse/csa2/reindex_select.py",
+      "claim": "reindex_select_applies admits the fused path on SM107 without checking that the cluster size from cluster_for_rows fits the device max cluster size; ReindexSelectKernel.__init__ can raise ValueError instead of falling back to the two-launch path.",
+      "evidence_comment_ids": [
+        4642355446
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Marked 'Addressed in commit cc714bc' (Harden SM107 decode readiness and cluster selection).",
+      "priority": "P1",
+      "qualifying": true,
+      "snap_id": "nv-pr22694",
+      "pr": 22694
+    },
+    {
+      "issue_id": "nv-pr22694::smem-carveout-wrong-device",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/attention/backends/sparse/csa2/direct_decode.py",
+      "claim": "_set_smem_carveout applies to the current device (cuCtxGetDevice) while the kernel cache is keyed by q.device; if they differ, carveout is set on the wrong device and later calls reuse the kernel without carveout. Wrap in torch.cuda.device(q.device).",
+      "evidence_comment_ids": [
+        4662445388
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Comment marked 'Addressed in commit 6b745be'; commit 'Guard SM107 direct decode compilation by device' also present.",
+      "priority": "P1",
+      "qualifying": true,
+      "snap_id": "nv-pr22694",
+      "pr": 22694
+    },
+    {
+      "issue_id": "nv-pr22694::pdl-race-test-overlap-evidence",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/attention/sparse/csa2/test_direct_decode.py",
+      "claim": "The late_copy fixed-delay race test doesn't guarantee decode starts before SWA publication, so a kernel reading SWA indices before wait could still pass; add a checkpoint to prove ordering.",
+      "evidence_comment_ids": [
+        4662445403
+      ],
+      "kind": null,
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Comment marked 'Addressed in commit 6b745be'.",
+      "priority": "P1",
+      "qualifying": true,
+      "snap_id": "nv-pr22694",
+      "pr": 22694
+    }
+  ],
+  "parse_error": false,
+  "chunked": true,
+  "usage_chunk_sum": {
+    "prompt_tokens": 75999,
+    "completion_tokens": 18089
+  }
+}

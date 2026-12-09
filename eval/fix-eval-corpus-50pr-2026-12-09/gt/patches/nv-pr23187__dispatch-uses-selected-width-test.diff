@@ -1,0 +1,123 @@
+--- a/tests/unittest/_torch/modules/test_mhc.py
++++ b/tests/unittest/_torch/modules/test_mhc.py
+@@ -2958,10 +2958,49 @@ def test_post_collapse_norm_fp4_fold_sm103_bitwise(monkeypatch: pytest.MonkeyPat
+                 assert torch.equal(fb_res.view_as(out_res), out_res)
+                 assert torch.equal(fb_li, out_li)
+ 
+-        # Single-wave BF16 combine-plane rounding (single vs two-round) + misaligned fallback,
+-        # and MoeSharedAdd with a 1-element-offset (16B-misaligned) contiguous view.
++        # Single-wave FP4 layout fallback through public entry point (1B-offset uint8 plane +
++        # NaN score on invalid expert slot).
+         m_small = 4
+         xs, rs, ps, cs, prs, ws = _split_inputs(m_small)
++        q_small = q[:m_small].contiguous()
++        q_off_buf = torch.empty((q_small.numel() + 1,), dtype=torch.uint8, device="cuda")
++        q_off_buf[1:].copy_(q_small.reshape(-1))
++        q_misaligned = q_off_buf[1:].view_as(q_small)
++        idx_fp4_s = idx[:m_small].contiguous()
++        scores_fp4_s = scores_tensor[:m_small].contiguous()
++        fp4_aligned = MoeCombinePlane(
++            shared=xs,
++            combine_quant=q_small,
++            combine_sf=sf[:m_small].contiguous(),
++            topk_idx=idx_fp4_s,
++            topk_score=scores_fp4_s,
++            combine_format="16e2m1xbf16",
++            num_experts=num_experts,
++            single_round=False,
++        )
++        fp4_fallback = MoeCombinePlane(
++            shared=xs,
++            combine_quant=q_misaligned,
++            combine_sf=sf[:m_small].contiguous(),
++            topk_idx=idx_fp4_s,
++            topk_score=scores_fp4_s,
++            combine_format="16e2m1xbf16",
++            num_experts=num_experts,
++            single_round=False,
++        )
++        assert fp4_aligned.fold_spec(m_small, hidden, rs.device) is not None
++        assert fp4_fallback.fold_spec(m_small, hidden, rs.device) is None
++        fp4_a_res, fp4_a_li = mhc_post_collapse_norm(
++            fp4_aligned, rs, ps, cs, prs, ws, V41_RMS_NORM_EPS
++        )
++        fp4_f_res, fp4_f_li = mhc_post_collapse_norm(
++            fp4_fallback, rs, ps, cs, prs, ws, V41_RMS_NORM_EPS
++        )
++        assert torch.isfinite(fp4_a_res).all() and torch.isfinite(fp4_a_li).all()
++        assert torch.equal(fp4_a_res, fp4_f_res) and torch.equal(fp4_a_li, fp4_f_li)
++
++        # Single-wave BF16 combine-plane rounding (single vs two-round) + misaligned fallback,
++        # and MoeSharedAdd with a 1-element-offset (16B-misaligned) contiguous view.
+         rs.zero_()
+         ps.fill_(1.0)
+         cs.zero_()
+@@ -2993,8 +3032,14 @@ def test_post_collapse_norm_fp4_fold_sm103_bitwise(monkeypatch: pytest.MonkeyPat
+             shared_add.finalize(), rs, ps, cs, prs, ws, V41_RMS_NORM_EPS
+         )
+         assert torch.equal(sa_res, sa_ref_res) and torch.equal(sa_li, sa_ref_li)
++        # Flat routed shape [m * hidden] must work consistently in both fused and finalize() paths.
++        flat_sa = MoeSharedAdd(shared=xs, routed=routed_buf[1:])
++        assert torch.equal(flat_sa.finalize(), shared_add.finalize())
++
++        # AutoTuner vectors selection + verify selected non-heuristic width reaches both eager
++        # dispatch and CUDA graph capture/replay at M=768.
++        import tensorrt_llm._torch.modules.mhc.mhc_lowm as mhc_lowm_mod
+ 
+-        # AutoTuner vectors selection + CUDA graph capture/replay at M=768.
+         plane = MoeCombinePlane(
+             shared=x,
+             combine_quant=q,
+@@ -3011,29 +3056,48 @@ def test_post_collapse_norm_fp4_fold_sm103_bitwise(monkeypatch: pytest.MonkeyPat
+             tuned_res, tuned_li = mhc_post_collapse_norm(
+                 plane, res, post, comb, pre, weight, V41_RMS_NORM_EPS
+             )
+-        cached_tactics = [
+-            v[1]
+-            for k, v in AutoTuner.get().profiling_cache.cache.items()
++        pcn_keys = [
++            k
++            for k in AutoTuner.get().profiling_cache.cache
+             if k[0] == "trtllm::mhc_post_collapse_norm"
+         ]
+-        assert cached_tactics and cached_tactics[-1] in (1, 2, 4)
++        assert pcn_keys
++        cached_tactic = AutoTuner.get().profiling_cache.cache[pcn_keys[-1]][1]
++        assert cached_tactic in (1, 2, 4)
+         assert torch.equal(tuned_res, ref_res)
+         assert torch.isfinite(tuned_li).all()
+         _assert_bf16_within_one_ulp(tuned_li, ref_li, "tuned fp4 fold layer_input")
+ 
++        # Force a valid non-heuristic width in the cache and confirm both eager and CUDA graph
++        # capture dispatch that exact width to _compiled_post_collapse_norm.
++        non_heuristic_vec = 2 if _vectors(m, hidden) != 2 else 1
++        key = pcn_keys[-1]
++        rid, _, elapsed = AutoTuner.get().profiling_cache.cache[key]
++        AutoTuner.get().profiling_cache.cache[key] = (rid, non_heuristic_vec, elapsed)
++        observed_vectors: list[int] = []
++        orig_compile = mhc_lowm_mod._compiled_post_collapse_norm
++
++        def spy_compile(*args, **kwargs):
++            observed_vectors.append(kwargs["vectors"])
++            return orig_compile(*args, **kwargs)
++
++        monkeypatch.setattr(mhc_lowm_mod, "_compiled_post_collapse_norm", spy_compile)
+         eager_res, eager_li = mhc_post_collapse_norm(
+             plane, res, post, comb, pre, weight, V41_RMS_NORM_EPS
+         )
++        assert observed_vectors[-1] == non_heuristic_vec
+         stream = torch.cuda.Stream()
+         stream.wait_stream(torch.cuda.current_stream())
+         with torch.cuda.stream(stream):
+             mhc_post_collapse_norm(plane, res, post, comb, pre, weight, V41_RMS_NORM_EPS)
+         torch.cuda.current_stream().wait_stream(stream)
++        observed_vectors.clear()
+         graph = torch.cuda.CUDAGraph()
+         with torch.cuda.graph(graph):
+             cg_res, cg_li = mhc_post_collapse_norm(
+                 plane, res, post, comb, pre, weight, V41_RMS_NORM_EPS
+             )
++        assert observed_vectors == [non_heuristic_vec]
+         graph.replay()
+         torch.cuda.synchronize()
+         assert torch.equal(cg_res, eager_res)

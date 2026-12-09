@@ -1,0 +1,11 @@
+--- a/tensorrt_llm/_torch/modules/dwdp/weight_buffer.py
++++ b/tensorrt_llm/_torch/modules/dwdp/weight_buffer.py
+@@ -352,7 +352,7 @@ def create(
+         except BaseException:
+             try:
+                 buffer.release()
+-            except Exception as release_error:
++            except BaseException as release_error:  # noqa: BLE001 - cleanup must never mask the original
+                 logger.warning(
+                     f"[WeightBuffer] Failed to release resources during rollback: {release_error}"
+                 )

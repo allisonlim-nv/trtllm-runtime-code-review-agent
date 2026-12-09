@@ -1,0 +1,401 @@
+{
+  "pr": 23322,
+  "n_eligible_comments": 29,
+  "n_issues": 21,
+  "n_implemented": 19,
+  "issues": [
+    {
+      "issue_id": "nv-pr23322::autotuner-last-capture-isolation",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/kernels/parallel/test_fp4_linear.py",
+      "claim": "The autotuner isolation helper restores the cache and stats but leaves the singleton's `_last_capture` (holding CUDA operands) alive after the test. Test state should be fully isolated and restored at teardown.",
+      "evidence_comment_ids": [
+        4784611989,
+        4794264849
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in d3abf3546d. `isolate_autotuner_cache` in tests/unittest/_torch/helpers.py now installs a fresh `AutoTuner()` via monkeypatch, isolating `_last_capture` and restoring the prior singleton on teardown.",
+      "priority": "P2",
+      "snap_id": "nv-pr23322",
+      "pr": 23322
+    },
+    {
+      "issue_id": "nv-pr23322::missing-m9-cuda-core-boundary",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/kernels/parallel/test_fp4_linear.py",
+      "claim": "The unified NVFP4 selector test matrix has no M=9 case, the first row above `CudaCoreNVFP4Runner.MAX_M_DIMENSION` (8). Changing the limit to 9 would not be caught by the remaining cases.",
+      "evidence_comment_ids": [
+        4784612002
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "CodeRabbit marked the comment 'Addressed in commit d3abf35'. The author's closing reply says all actionable items were fixed in d3abf3546d and later commits.",
+      "priority": "P2",
+      "snap_id": "nv-pr23322",
+      "pr": 23322
+    },
+    {
+      "issue_id": "nv-pr23322::mid-m-both-swap-ab-orientation",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/kernels/parallel/test_fp4_linear.py",
+      "claim": "For the `mid-m-both-swap-ab` (192,4096,4096) case, the tactic cap keeps only the first two tactics, both `swap_ab=False`. The case therefore does not replay both A/B orientations despite its name.",
+      "evidence_comment_ids": [
+        4784612043
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "CodeRabbit marked the comment 'Addressed in commit d3abf35'.",
+      "priority": "P2",
+      "snap_id": "nv-pr23322",
+      "pr": 23322
+    },
+    {
+      "issue_id": "nv-pr23322::fp4-autotune-cache-hit-assert",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/kernels/parallel/test_fp4_linear.py",
+      "claim": "Exact output equality does not prove the inference call reuses the cached tactic. A regression that ignores the cache and uses an equivalent fallback would still pass. The test needs to assert a cache hit or the tactic used.",
+      "evidence_comment_ids": [
+        4784612052,
+        4794265297
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in d3abf3546d and 43eea6d075. Served calls go through `assert_autotuner_cache_hit` in tests/unittest/_torch/helpers.py, verifying hits via `search_cache` alongside bitwise output equality.",
+      "priority": "P1",
+      "snap_id": "nv-pr23322",
+      "pr": 23322
+    },
+    {
+      "issue_id": "nv-pr23322::cublaslt-presence-heuristic",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/kernels/parallel/test_fp4_linear.py",
+      "claim": "The test requires a `cublaslt` backend on SM100/SM103 whenever the runner is registered. It can fail when the heuristic returns zero algorithms for the wide-n-short-k shape, which is valid dispatch behavior. The expectation should follow the actual heuristic result.",
+      "evidence_comment_ids": [
+        4784612062,
+        4794265689
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "CodeRabbit marked the comment 'Addressed in commit d3abf35'. The author reply cites d3abf3546d, but its text describes a different change (`_AUTOTUNE_TEST_CASES`), so the link is weaker.",
+      "priority": "P2",
+      "snap_id": "nv-pr23322",
+      "pr": 23322
+    },
+    {
+      "issue_id": "nv-pr23322::locality-domain-tuned-output-unchecked",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/kernels/parallel/test_fp4_linear.py",
+      "claim": "The locality-domain test stores the tuning-time forward result but overwrites it without comparing it to `output_base`. A wrong result produced only while tuning is enabled would go unnoticed.",
+      "evidence_comment_ids": [
+        4784612070
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "CodeRabbit marked the comment 'Addressed in commit d3abf35'.",
+      "priority": "P2",
+      "snap_id": "nv-pr23322",
+      "pr": 23322
+    },
+    {
+      "issue_id": "nv-pr23322::captured-forward-result-before-replay",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/kernels/parallel/test_fp4_linear.py",
+      "claim": "For padding-free N=7168 cases the captured output buffer is overwritten by the clear and direct replay. The final assertion can pass even if the captured public forward was wrong. The captured forward result must be checked before replay writes to it.",
+      "evidence_comment_ids": [
+        4784612086
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "CodeRabbit marked the comment 'Addressed in commit d3abf35'.",
+      "priority": "P2",
+      "snap_id": "nv-pr23322",
+      "pr": 23322
+    },
+    {
+      "issue_id": "nv-pr23322::low-m-sigmoid-m32-coverage",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/kernels/parallel/test_fp8_block_scale_low_m_gemm.py",
+      "claim": "Pruning removed m=32 from the sigmoid GEMM test. The remaining counts select mma_n 8/16/64, so a regression in the 32-token sigmoid epilogue specialization would pass. One m=32 shape should be restored.",
+      "evidence_comment_ids": [
+        4784612096
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "CodeRabbit marked the comment 'Addressed in commit d3abf35'.",
+      "priority": "P2",
+      "snap_id": "nv-pr23322",
+      "pr": 23322
+    },
+    {
+      "issue_id": "nv-pr23322::low-m-prequantized-m32-coverage",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/kernels/parallel/test_fp8_block_scale_low_m_gemm.py",
+      "claim": "The numerical parity, split-K, graph and wrapper tests no longer execute the 17..32 token bucket for the prequantized folded-scale GEMM. The only remaining visit compares tactic fields without running the kernel. m=32 should be restored with the bitwise comparison.",
+      "evidence_comment_ids": [
+        4784612104
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "CodeRabbit marked the comment 'Addressed in commit d3abf35'.",
+      "priority": "P2",
+      "snap_id": "nv-pr23322",
+      "pr": 23322
+    },
+    {
+      "issue_id": "nv-pr23322::fp8-linear-output-dtype-assert",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/kernels/parallel/test_fp8_linear.py",
+      "claim": "The helper converts the output to float before comparing. A GEMM returning float32 would pass both requested-output-dtype cases. The test must assert `output.dtype == dtype` before conversion.",
+      "evidence_comment_ids": [
+        4784612111
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "CodeRabbit marked the comment 'Addressed in commit d3abf35'.",
+      "priority": "P2",
+      "snap_id": "nv-pr23322",
+      "pr": 23322
+    },
+    {
+      "issue_id": "nv-pr23322::tllmg-bmm-fp8-output-scale-coverage",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/kernels/parallel/test_tllmg_bmm.py",
+      "claim": "Both pruned autotune cases return BF16, so the output-scale comparison checks empty tensors and tuned FP8-output/DeepSeek scale coverage is lost. `_ALL_TEST_CASES[1]` should be retained and the scale tensor asserted non-empty.",
+      "evidence_comment_ids": [
+        4784612136
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "CodeRabbit marked the comment 'Addressed in commit 43eea6d'.",
+      "priority": "P2",
+      "snap_id": "nv-pr23322",
+      "pr": 23322
+    },
+    {
+      "issue_id": "nv-pr23322::tllmg-bmm-replay-cache-hit",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/kernels/parallel/test_tllmg_bmm.py",
+      "claim": "The replay equality check does not prove the second call used the tuned cache entry, since a default-tactic fallback could give the same output. The test should wrap `search_cache` and assert a hit.",
+      "evidence_comment_ids": [
+        4784612154,
+        4794267722
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in d3abf3546d. Served calls in `test_autotuned_thop` now assert cache hits via `assert_autotuner_cache_hit`.",
+      "priority": "P1",
+      "snap_id": "nv-pr23322",
+      "pr": 23322
+    },
+    {
+      "issue_id": "nv-pr23322::tllmg-bmm-restore-per-tensor-fp8-autotune",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/kernels/parallel/test_tllmg_bmm.py",
+      "claim": "The PR removed the tuned per-tensor FP8-output case with `scale_c` (`_ALL_TEST_CASES[0]`) from `_AUTOTUNE_TEST_CASES`. No other test covers that path, so it should be restored.",
+      "evidence_comment_ids": [
+        4785167246,
+        4794268579
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in 43eea6d075. `_ALL_TEST_CASES[0]` was restored to `_AUTOTUNE_TEST_CASES`.",
+      "priority": "P2",
+      "snap_id": "nv-pr23322",
+      "pr": 23322
+    },
+    {
+      "issue_id": "nv-pr23322::tllmg-bmm-padded-m2-autotune-dropped",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/kernels/parallel/test_tllmg_bmm.py",
+      "claim": "The padded DeepSeek M=2 case (`_ALL_TEST_CASES[4]`) no longer runs under autotune. The reduction should be justified or the case restored.",
+      "evidence_comment_ids": [
+        4785167246,
+        4794268579
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "no",
+      "implementation_evidence": "The case was not restored. The author documented in the PR description that the M=2 padded shape stays covered by `test_thop`, which does not tune.",
+      "priority": "P2",
+      "snap_id": "nv-pr23322",
+      "pr": 23322
+    },
+    {
+      "issue_id": "nv-pr23322::fp8-block-scale-gemm-served-cache-hit",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/kernels/parallel/test_fp8_block_scale_gemm.py",
+      "claim": "`assert_autotuned` only checks that the cache is populated. It does not check that the served call hits the cache, so a numerically identical fallback would pass. The same gap exists in the Deep GEMM and CuTe DSL autotune tests.",
+      "evidence_comment_ids": [
+        4785167232
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "CodeRabbit marked the comment 'Addressed in commit 43eea6d'. The author's reply also says served calls use `assert_autotuner_cache_hit`.",
+      "priority": "P1",
+      "snap_id": "nv-pr23322",
+      "pr": 23322
+    },
+    {
+      "issue_id": "nv-pr23322::fp8-block-scale-small-m-outer-race",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/kernels/parallel/test_fp8_block_scale_gemm.py",
+      "claim": "The small-M autotune test does not prove the outer `choose_one` race ran. If `small_m_applies_on_tuning_group` is false, `run_quantized` still populates the cache under its own op key and the outputs still match. The test should spy on `choose_one` and assert `_FP8_BLOCK_SCALE_GEMM_AUTOTUNED_OP` was used.",
+      "evidence_comment_ids": [
+        4785167232
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "CodeRabbit marked the comment 'Addressed in commit 43eea6d'.",
+      "priority": "P2",
+      "snap_id": "nv-pr23322",
+      "pr": 23322
+    },
+    {
+      "issue_id": "nv-pr23322::tuned-vs-cached-bitexact-nondeterminism",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/kernels/parallel/test_fp4_linear.py",
+      "claim": "Tuned-versus-cached bit-exact output comparisons in the fp4 linear tests (and possibly the helpers) may be nondeterministic and flaky. The comparison should not depend on bit-exact equality.",
+      "evidence_comment_ids": [
+        4785167218,
+        4794268139
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "unclear",
+      "implementation_evidence": "The author only acknowledged that all actionable items were addressed in d3abf3546d, 7e1171211d, 3359664a29 and 43eea6d075. No specific change to the bit-exact comparison is cited.",
+      "priority": "P2",
+      "snap_id": "nv-pr23322",
+      "pr": 23322
+    },
+    {
+      "issue_id": "nv-pr23322::low-m-assert-messages-include-m",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tests/unittest/_torch/kernels/parallel/test_fp8_block_scale_low_m_gemm.py",
+      "claim": "With `m` folded into loops, bare asserts (the `torch.equal` bitwise checks) no longer show which M failed. `f\"m={m}\"` should be added to those assertion messages.",
+      "evidence_comment_ids": [
+        4788489096,
+        4794263414
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: done in 43eea6d075. Added `f\"m={m}\"` (plus strided/tactic where applicable) to all assertions in the folded M loops.",
+      "priority": "P2",
+      "snap_id": "nv-pr23322",
+      "pr": 23322
+    },
+    {
+      "issue_id": "nv-pr23322::fp8-linear-tactic-replay-no-tvm-ffi",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tests/unittest/_torch/kernels/parallel/test_fp8_linear.py",
+      "claim": "Tactic replay is limited to one (K,N) and `use_tvm_ffi=True`, so the non-TVM-FFI launch path is only exercised with the default tactic. Either document this or add a `use_tvm_ffi=False` param.",
+      "evidence_comment_ids": [
+        4788489106,
+        4794263834
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: done in 43eea6d075. Added a `small-m-bf16-no-tvm-ffi` case to `test_cute_dsl_per_tensor_fp8_tactics` and documented the single-(K,N) scope in the PR description.",
+      "priority": "P2",
+      "snap_id": "nv-pr23322",
+      "pr": 23322
+    },
+    {
+      "issue_id": "nv-pr23322::pr-description-m-values-mismatch",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tests/unittest/_torch/kernels/parallel/test_fp4_linear.py",
+      "claim": "The PR description says the cutedsl tile-shapes test runs m \u2208 {7,256}, but it actually runs [7,300]. The partial-M tail coverage depends on 300, so the description should be updated.",
+      "evidence_comment_ids": [
+        4788489116,
+        4794264176
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: updated the PR description to match m \u2208 {7, 300} and its partial-M tail coverage. This is a description edit, not a code commit.",
+      "priority": "P2",
+      "snap_id": "nv-pr23322",
+      "pr": 23322
+    },
+    {
+      "issue_id": "nv-pr23322::cache-hit-helper-diagnostics",
+      "source": "human_runtime",
+      "author_login": "brnguyen2",
+      "path": "tests/unittest/_torch/helpers.py",
+      "claim": "`assert_autotuner_cache_hit` uses `hits and all(hits)`, which fails if any `search_cache` call misses, including non-serving lookups. It should record `(custom_op, hit)` pairs and name the missed ops in the failure message so CI failures can be diagnosed.",
+      "evidence_comment_ids": [
+        4788489124,
+        4794264494
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: done in 43eea6d075. `assert_autotuner_cache_hit` now records `(custom_op, hit)` pairs and reports both `lookups` and `misses` in the failure message.",
+      "priority": "P2",
+      "snap_id": "nv-pr23322",
+      "pr": 23322
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 7451,
+    "prompt_tokens": 55102,
+    "total_tokens": 62553,
+    "completion_tokens_details": {
+      "reasoning_tokens": 1422,
+      "text_tokens": 6029
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 55098,
+      "cache_creation_tokens": 55098,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 55098,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 55098,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

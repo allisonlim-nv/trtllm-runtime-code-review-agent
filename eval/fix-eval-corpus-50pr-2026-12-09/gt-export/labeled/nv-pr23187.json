@@ -1,0 +1,357 @@
+{
+  "pr": 23187,
+  "n_eligible_comments": 18,
+  "n_issues": 18,
+  "n_implemented": 18,
+  "issues": [
+    {
+      "issue_id": "nv-pr23187::bf16-plane-rounding-test-coverage",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/modules/mhc/mhc_lowm.py",
+      "claim": "No test exercises the BF16 combine-plane branch. Single-round vs two-round rounding (1 + 2**-8 + (-1)) and the misaligned-view layout fallback are uncovered.",
+      "evidence_comment_ids": [
+        4764269467,
+        4765875845
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in 5c26383bd7 with single-wave BF16 combine-plane tests for single-round vs two-round rounding on aligned and misaligned views.",
+      "priority": "P2",
+      "snap_id": "nv-pr23187",
+      "pr": 23187
+    },
+    {
+      "issue_id": "nv-pr23187::mask-nan-score-reference-fallback",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/modules/mhc/mhc_lowm.py",
+      "claim": "The reference fallback zeros the term for invalid experts but still passes their NaN score to torch.addcmul, producing NaN. The fused kernel masks both operands, so the two paths diverge.",
+      "evidence_comment_ids": [
+        4764269477,
+        4765876383
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in 5c26383bd7. topk_score is masked with the same validity predicate in the FP4 and BF16 finalize() branches, and NaN invalid-slot tests were added.",
+      "priority": "P1",
+      "snap_id": "nv-pr23187",
+      "pr": 23187
+    },
+    {
+      "issue_id": "nv-pr23187::routed-misaligned-vector-load",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/modules/mhc/mhc_lowm.py",
+      "claim": "A contiguous BF16 routed view starting one element into an allocation is passed unchanged to a 16-byte vector load. The misaligned load is undefined behavior. The fix is to check pointer alignment and copy only when misaligned.",
+      "evidence_comment_ids": [
+        4764269486,
+        4765877013
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in 5c26383bd7 with BF16/device/numel validation and clone-only-when-misaligned (data_ptr() % 16) handling, plus an offset-view regression test.",
+      "priority": "P1",
+      "snap_id": "nv-pr23187",
+      "pr": 23187
+    },
+    {
+      "issue_id": "nv-pr23187::autotuner-bypass-test-flags",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/modules/test_mhc.py",
+      "claim": "If FORCE_MHC_KERNEL_DETERMINISTIC=1, the test runs the heuristic without calling choose_one() and can still pass. The test must clear the deterministic flags and assert a non-fallback tactic was selected.",
+      "evidence_comment_ids": [
+        4764269491,
+        4765877591
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in 5c26383bd7 and f014166942. Both deterministic env flags are cleared via monkeypatch, a cached non-fallback tactic in (1,2,4) is asserted, and dispatch is verified to use the selected width.",
+      "priority": "P2",
+      "snap_id": "nv-pr23187",
+      "pr": 23187
+    },
+    {
+      "issue_id": "nv-pr23187::reject-nonfinite-tuned-output",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/modules/test_mhc.py",
+      "claim": "_assert_bf16_within_one_ulp does not count NaN differences (NaN > ulp is false). A NaN in tuned_li where ref_li is finite would pass the check, so the test needs a finiteness assertion.",
+      "evidence_comment_ids": [
+        4764269498,
+        4765878020
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in 5c26383bd7 with explicit torch.isfinite(tuned_li).all() and FP4 output finiteness assertions before the ULP comparison.",
+      "priority": "P2",
+      "snap_id": "nv-pr23187",
+      "pr": 23187
+    },
+    {
+      "issue_id": "nv-pr23187::moe-shared-add-finalize-routed-shape",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/modules/mhc/mhc_lowm.py",
+      "claim": "The fused path reshapes a flat routed tensor to the shape of shared, but finalize() tries to broadcast the original shapes and raises. The two paths handle routed shape inconsistently.",
+      "evidence_comment_ids": [
+        4765208227,
+        4765878365
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in f014166942 by reshaping routed with reshape_as(self.shared) in MoeSharedAdd.finalize(), with flat-shape regression coverage added.",
+      "priority": "P2",
+      "snap_id": "nv-pr23187",
+      "pr": 23187
+    },
+    {
+      "issue_id": "nv-pr23187::fp4-layout-fallback-public-entry-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/modules/mhc/mhc_lowm.py",
+      "claim": "The FP4 layout fallback is not exercised through the public mhc_post_collapse_norm(). A one-byte-offset uint8 plane with NaN invalid-slot scores needs a test comparing aligned and offset outputs.",
+      "evidence_comment_ids": [
+        4765208232,
+        4765878724
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in f014166942 by adding a single-wave scored FP4 1-byte-offset uint8 view test with NaN invalid-slot scores through mhc_post_collapse_norm(), verifying bitwise parity with the aligned path.",
+      "priority": "P2",
+      "snap_id": "nv-pr23187",
+      "pr": 23187
+    },
+    {
+      "issue_id": "nv-pr23187::parallel-tuning-collective-hang",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/modules/mhc/mhc_lowm.py",
+      "claim": "Under the PARALLEL tuning strategy, ranks with different row counts take the split path or mega_mhc. Some ranks enter the tuner.choose_one collective while others never do, so warmup can hang.",
+      "evidence_comment_ids": [
+        4765208239,
+        4765879180
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in f014166942 by switching _post_collapse_tuning_config to DistributedTuningStrategy.INDEPENDENT, so tuning performs no in-call collectives. Tactics are still unified later via AutoTuner.post_tune_merge_tactics(). The tuner path was later removed in ebdab9d678.",
+      "priority": "P1",
+      "snap_id": "nv-pr23187",
+      "pr": 23187
+    },
+    {
+      "issue_id": "nv-pr23187::dispatch-uses-selected-width-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/modules/test_mhc.py",
+      "claim": "A cached tactic does not prove that dispatch launches it. A dispatch assertion is needed that the non-heuristic width reaches _compiled_post_collapse_norm in both eager execution and graph capture.",
+      "evidence_comment_ids": [
+        4765208242,
+        4765879615
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in f014166942 by injecting a non-heuristic width into the AutoTuner cache and spying on _compiled_post_collapse_norm to assert both eager dispatch and CUDA graph capture launch that exact width.",
+      "priority": "P2",
+      "snap_id": "nv-pr23187",
+      "pr": 23187
+    },
+    {
+      "issue_id": "nv-pr23187::megamoe-skip-reduce-real-kernel-test",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/moe/custom_ops/cute_dsl_megamoe_custom_op.py",
+      "claim": "The new skip-reduce capture path (skip_topk_reduce kernel copy, as_strided plane view, is_live epoch check) is only tested through a fake backend. A real-kernel test is needed comparing the captured plane's finalize() with the normal reduced output, including a -1 route and an is_live() check.",
+      "evidence_comment_ids": [
+        4771724746,
+        4780822798
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in e2fff665e6 with real-kernel defer_moe_fold=True coverage for separate_shared and fused_shared in test_megamoe_e2e.py. It checks bitwise finalize()/mhc_post_collapse_norm() parity and is_live()==False after a later launch, verified on 4xGB300.",
+      "priority": "P2",
+      "snap_id": "nv-pr23187",
+      "pr": 23187
+    },
+    {
+      "issue_id": "nv-pr23187::fused-shared-output-tmp-base",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tensorrt_llm/_torch/moe/custom_ops/cute_dsl_megamoe_custom_op.py",
+      "claim": "When a separate tmp buffer is used, shared_output_region offsets are relative to the tmp buffer. The shared_out view is built from the local workspace base and reads different bytes than the kernel wrote. The tmp base must be added.",
+      "evidence_comment_ids": [
+        4771724773,
+        4780822445
+      ],
+      "kind": "runtime_related",
+      "runtime_related": true,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in e2fff665e6 by adjusting the shared_out base by _megamoe_tmp_buffer_span(launch_kernel)[0] when the region's buffer_space is tmp. Verified bitwise exact on 4xGB300 with megamoe_fuse_shared_expert=True.",
+      "priority": "P1",
+      "snap_id": "nv-pr23187",
+      "pr": 23187
+    },
+    {
+      "issue_id": "nv-pr23187::assert-fold-spec-vectors2",
+      "source": "coderabbit",
+      "author_login": "coderabbitai",
+      "path": "tests/unittest/_torch/modules/test_mhc.py",
+      "claim": "If fold_spec() rejects int64 indices or num_experts=0, mhc_post_collapse_norm() silently falls back to finalize() and the parity assertions still pass. The test needs to assert fold_spec is eligible for both vectors=2 cases.",
+      "evidence_comment_ids": [
+        4771724845,
+        4780823129
+      ],
+      "kind": "other",
+      "runtime_related": false,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in e2fff665e6 by adding explicit bf_p.fold_spec(m_v2, hidden, res2.device) assertions before mhc_post_collapse_norm() for both vectors=2 cases.",
+      "priority": "P2",
+      "snap_id": "nv-pr23187",
+      "pr": 23187
+    },
+    {
+      "issue_id": "nv-pr23187::aux-stream-test-coverage",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tests/unittest/_torch/modules/test_mhc.py",
+      "claim": "The separate-shared MoeSharedAdd and MoeCombinePlane tests only run with moe.aux_stream = None. A test with an active aux_stream under with_multi_stream(True), including CUDA graph capture, is needed to cover the forked-stream path.",
+      "evidence_comment_ids": [
+        4834888572,
+        4836232325
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: added in 268284ef56. test_deepseek_v4_moe_deferred_fold_wiring now uses an active aux_stream under with_multi_stream(True), in eager mode and in CUDAGraph capture/replay, for both paths.",
+      "priority": "P2",
+      "snap_id": "nv-pr23187",
+      "pr": 23187
+    },
+    {
+      "issue_id": "nv-pr23187::defer-topk-reduce-multichunk",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/moe/fused_moe/mega_moe/mega_moe_cute_dsl.py",
+      "claim": "A second chunk entering defer_bf16_topk_reduce() silently clears defer_slot[0]. Chunk 0 already skipped TopkReduce and left combine_output unwritten, so uninitialized memory would be concatenated with chunk 1. Capture must be gated on a single-chunk forward and a second chunk must raise RuntimeError.",
+      "evidence_comment_ids": [
+        4834888582,
+        4836230940
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in 268284ef56. can_capture_unreduced is gated on not live_rows.in_part_of_the_forward(), and a second chunk with defer_slot[0] set now raises RuntimeError.",
+      "priority": "P1",
+      "snap_id": "nv-pr23187",
+      "pr": 23187
+    },
+    {
+      "issue_id": "nv-pr23187::shared-num-tokens-live-row-mask",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/moe/custom_ops/cute_dsl_megamoe_custom_op.py",
+      "claim": "When int(shared_num_tokens) < rows and self._shared_live_row_word is None, shared_live_word stays unset. mhc_post_collapse_norm then reads rows [shared_num_tokens, rows) unmasked, diverging from TopkReduce.",
+      "evidence_comment_ids": [
+        4834888592,
+        4836231196
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in 268284ef56. shared_live_word is populated via _shared_live_row_word_tensor, with shared_live_rows=int(shared_num_tokens), whenever the word exists or shared_num_tokens < rows.",
+      "priority": "P1",
+      "snap_id": "nv-pr23187",
+      "pr": 23187
+    },
+    {
+      "issue_id": "nv-pr23187::shared-output-aliasing-combine-contract",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/models/modeling_deepseekv4.py",
+      "claim": "Returning shared_output inside MoeCombinePlane/MoeSharedAdd from _add_shared_output violates maybe_execute_in_parallel_and_combine's no-aliasing contract. It also adds a redundant event0.wait(aux_stream) and lacks a not torch.compiler.is_compiling() guard around record_stream.",
+      "evidence_comment_ids": [
+        4834888603,
+        4836231490
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in 268284ef56. fold_eligible separate-shared forwards now go through maybe_execute_in_parallel(), the _add_shared_output comment was updated, and the manual record_stream calls were removed.",
+      "priority": "P1",
+      "snap_id": "nv-pr23187",
+      "pr": 23187
+    },
+    {
+      "issue_id": "nv-pr23187::fold-idx-i32-num-experts-gate",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/modules/mhc/mhc_lowm.py",
+      "claim": "idx.dtype == torch.int32 should be gated on num_experts > 0. Otherwise num_experts <= 0 raises AttributeError when topk_idx is None and needlessly splits the _compiled_post_collapse_norm cache on an unused fold_idx_i32 flag. The bf_ne=0 test expectation also needs updating.",
+      "evidence_comment_ids": [
+        4834888618,
+        4836231802
+      ],
+      "kind": "substantive",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in 268284ef56. topk_idx is allowed to be None when num_experts <= 0, fold_idx_i32 is gated on num_experts > 0 and idx is not None and int32, and test_mhc.py was updated with a (None, 0, scores2_valid) case.",
+      "priority": "P1",
+      "snap_id": "nv-pr23187",
+      "pr": 23187
+    },
+    {
+      "issue_id": "nv-pr23187::kernel-name-prefix-registration",
+      "source": "human_runtime",
+      "author_login": "lori-ren",
+      "path": "tensorrt_llm/_torch/kernels/blackwell/mhc/mhc_split_boundary.py",
+      "claim": "MhcPostCollapseNormKernel does not register its profiler-visible name per AGENTS.md. It should call kernel.set_name_prefix(MhcPostCollapseNormKernel.__name__, remove_cutlass_symbol=True, keep_mangled_name=False).",
+      "evidence_comment_ids": [
+        4834888625,
+        4836232036
+      ],
+      "kind": "nit",
+      "runtime_related": null,
+      "implemented": "yes",
+      "implementation_evidence": "Author reply: fixed in 268284ef56 by registering MhcPostCollapseNormKernel.kernel.set_name_prefix(...) as requested.",
+      "priority": "P2",
+      "snap_id": "nv-pr23187",
+      "pr": 23187
+    }
+  ],
+  "model": "azure/anthropic/eccn-claude-sonnet-5-5",
+  "usage": {
+    "completion_tokens": 6468,
+    "prompt_tokens": 51959,
+    "total_tokens": 58427,
+    "completion_tokens_details": {
+      "reasoning_tokens": 733,
+      "text_tokens": 5735
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "text_tokens": 4,
+      "cache_write_tokens": 51955,
+      "cache_creation_tokens": 51955,
+      "cache_creation_token_details": {
+        "ephemeral_5m_input_tokens": 51955,
+        "ephemeral_1h_input_tokens": 0
+      }
+    },
+    "cache_creation_input_tokens": 51955,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "us",
+    "speed": "standard",
+    "service_tier": "standard"
+  }
+}

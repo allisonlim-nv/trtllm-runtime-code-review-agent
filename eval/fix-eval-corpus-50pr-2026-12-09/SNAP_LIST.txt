@@ -1,0 +1,55 @@
+# fix-eval-corpus-50pr SNAP_LIST — Phase A
+# evidence_label=RECONSTRUCTED_PUBLIC_PR  gt_definition=implemented_fix_landed
+# sources=human_runtime,coderabbit  n_implemented=457  n_snaps=50
+# NO class labels in Phase A freeze
+# seed10 + 40 new independent PRs; split_salt=fix-eval-corpus-50pr-v1
+nv-pr17206	implemented_gt=6	head=37fd1dbf6b96d3316fa4debe72b30c7fea646677
+nv-pr20836	implemented_gt=10	head=a1bece8578c99fcac5bd34b1f82d83149e821c74
+nv-pr21052	implemented_gt=7	head=9d9d2ff9de2aea9e2ea0040daec74db6c8b1811d
+nv-pr21111	implemented_gt=6	head=7c13f58f78377707ea30c92fef6c2e3129091ef8
+nv-pr21373	implemented_gt=6	head=9f949da34f9763ae174470dcdcab71628b3ad622
+nv-pr21473	implemented_gt=13	head=b3c53891122ae4cb7ec94e8733e9b55e96f61d33
+nv-pr21915	implemented_gt=10	head=7034b4c1a8b5c1bd2ea4371819331814c277df0f
+nv-pr21973	implemented_gt=8	head=5572f28b45037bf16dcc9dae493ba77147b23897
+nv-pr22205	implemented_gt=3	head=36d4bab428ad9d6200f25ef26a23e9f558a3c029
+nv-pr22291	implemented_gt=7	head=b5fbdd412d77cf2fbbf3e3e4fde4efb642643b2b
+nv-pr22370	implemented_gt=19	head=0af1b4b7046ba49a7ee21516c447d66c85642cdd
+nv-pr22383	implemented_gt=26	head=c9546a5e2a8100910254b7eafcfb5770af7ed7a2
+nv-pr22396	implemented_gt=0	head=edeeb33d66c87a03ebacbc21260d93be8c61f496
+nv-pr22400	implemented_gt=2	head=f71146d4b502653ee03ae4b2ac30a89ec884b7a3
+nv-pr22468	implemented_gt=4	head=973a35d65a36cb1d6a80c1faf05f42e93b2a7ec5
+nv-pr22577	implemented_gt=6	head=f2a9d337e9d9dd8c26e3bb15e2ade22a6a69c00a
+nv-pr22614	implemented_gt=20	head=3d3a16131cafed8d5dfee21e871b7a7c2d78ad2e
+nv-pr22625	implemented_gt=6	head=428d9944ff22bd94b45b06fb869a29b043c28607
+nv-pr22626	implemented_gt=15	head=0c157c5a194756e29a2ae3ed1042facfa9109ed2
+nv-pr22652	implemented_gt=4	head=8d4ba907b53afba2532722859f7453da9ea8b3d2
+nv-pr22662	implemented_gt=1	head=7c9eaae4b865e5a9a304fe191e518de2b3483cfa
+nv-pr22694	implemented_gt=25	head=c7ce6ae0928e82e36014284d775836704e6d46f8
+nv-pr22742	implemented_gt=6	head=865ff5be403652481c674e450d8702195769a10d
+nv-pr22832	implemented_gt=17	head=381950ad45fd8e1db718e280c8afb27e97df4019
+nv-pr22840	implemented_gt=13	head=a16fd6ef095279cf638c3b5539f9f7f1f07871c2
+nv-pr22847	implemented_gt=11	head=2eb2ea7ac1d6d01d661a15a20a110cb196acf6eb
+nv-pr22873	implemented_gt=0	head=cd2159c9cd13212db173ce3178b2d5023446aa01
+nv-pr22878	implemented_gt=4	head=340c54d4de4e6985fc5609cac669b7a174dc2f71
+nv-pr22894	implemented_gt=0	head=d6c67a125976c14bfac406460ead21cc032c0626
+nv-pr22896	implemented_gt=5	head=698235e1a5b34972a79f857131e61cdceca94b63
+nv-pr22922	implemented_gt=5	head=96f62a2f8a5af2ce5781b21007ae39a7985597b5
+nv-pr22946	implemented_gt=11	head=3181381a60fe3e044723b7dd008c2a59e4dd6534
+nv-pr22947	implemented_gt=0	head=f294acd86ba5c56c208abfde11d936c5375bc708
+nv-pr23019	implemented_gt=7	head=ab8f21b62b50891e2aea4f902339ed7c53d569db
+nv-pr23033	implemented_gt=13	head=29bbb8dd129499a4e76619c05063fce77ed4e2a6
+nv-pr23084	implemented_gt=4	head=0dca08e4a64c32094de62dcc1c5e447894c3488b
+nv-pr23090	implemented_gt=3	head=405fcd3d5b44e1c857f419257f709da1b01b92d1
+nv-pr23121	implemented_gt=23	head=76efa80857045b83c94ccad7a5703e2386f3f78a
+nv-pr23152	implemented_gt=22	head=e76febc38b472d8802d382882a0f775efa7e09f1
+nv-pr23187	implemented_gt=18	head=268284ef56e7ae8429920ef3badcd6e950839f1d
+nv-pr23203	implemented_gt=5	head=d146679a470d8f4fd350cab685105508dcc8a4a8
+nv-pr23278	implemented_gt=3	head=26d213b984800b1db622d66ec43b8d63bf09f28e
+nv-pr23287	implemented_gt=5	head=f5e8d24dd2ffeb33ce17407e4200152d681124a9
+nv-pr23322	implemented_gt=19	head=0b6774b0bfdc344f26b55267cc1f7020e50bcdf0
+nv-pr23324	implemented_gt=9	head=c2c34432fd8b67da9331410eda169f9259e28ffd
+nv-pr23368	implemented_gt=3	head=52459d29fab9a66f9691021b2c0bf3704dcf2e21
+nv-pr23379	implemented_gt=18	head=71abd2fcf9530f256a94122dbb1e082a9895bdef
+nv-pr23474	implemented_gt=5	head=b91e128e288e0c1745aef170439202e241c5e721
+nv-pr23477	implemented_gt=4	head=0268a096825f8b37c202d2e47179c357a7a0a021
+nv-pr23555	implemented_gt=20	head=d2672c662d15c2a9aff7cfad485173f4672ecdbe
