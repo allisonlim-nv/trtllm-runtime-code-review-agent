@@ -80,3 +80,7 @@ flowchart TD
 - **Judges:** they fold duplicates (only when two or more name the same target) and vote confident or doubtful. Their doubts go to the critic as context.
 - **Exchange:** the critic and advocate must back every objection or defense with a code quote. Nothing in the loop edits code.
 - **Gate:** it drops a finding only for a folded duplicate, a verified refuted load-bearing claim, a verified false-premise withdrawal, or a verified critic quote that went unanswered. Intent-based concessions, incidental claim errors, contested or unverifiable findings, and findings with too few confident judges are published as questions. Only a finding the critic agrees with, with enough confident judges and no flags, is asserted.
+
+## Offline smoke / labeled fixtures
+
+`tools/smoke_publish_gates.sh` always runs the speculative cross-file sample and **passes when labeled fixtures are absent**. The 17 labeled comments are not in this public repo; they live only in the Project store at `package/labeled-review-fixtures/fixtures-22506-22507.json`. To score them: `LABELED_FIXTURES=/path/to/fixtures-22506-22507.json python3 -I tools/score_labeled_fixtures.py` (or pass `--fixtures`). Severity / confidence / reject-without-edge tools stay in `tools/`.

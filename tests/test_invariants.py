@@ -10,9 +10,12 @@ from apply_publish_gates import apply_gates
 
 
 def test_frozen_files_unchanged():
-    """Frozen scorer, fixtures and v18 prompts must never be edited (pre-registration)."""
+    """Frozen scorer and v18 prompts must never be edited (pre-registration).
+
+    Labeled GT fixtures live in the Project store only and are not frozen in-repo.
+    """
     lines = (ROOT / "tests/frozen.sha256").read_text().splitlines()
-    assert len(lines) >= 9
+    assert len(lines) >= 8
     for line in lines:
         digest, name = line.split(None, 1)
         assert hashlib.sha256((ROOT / name.strip()).read_bytes()).hexdigest() == digest, f"frozen file edited: {name}"

@@ -6,3 +6,5 @@ __pycache__/
 TensorRT-LLM/
 runs/
 .cursor/ruff-packages/
+# Labeled GT stays in Project store only — do not re-add to this public repo.
+tools/fixtures/
