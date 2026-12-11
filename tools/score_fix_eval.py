@@ -14,8 +14,11 @@ Recall is reported lenient (either grader matched) and strict (both graders matc
 bootstrap interval over fix PRs. Controls are PRs with no later fix; every published comment there is unvalidated noise
 candidates for a human to read, and comments-per-PR is the number to watch against the fix PRs.
 """
-import argparse, json, random, statistics, collections
+import argparse, json, random, statistics, collections, sys
 from pathlib import Path
+
+# python3 -I drops the script dir from sys.path in some environments
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 STAGES = ("never raised", "raised, not kept", "kept, cut off", "published")
 
@@ -172,10 +175,22 @@ def main():
     ap.add_argument("--items", required=True); ap.add_argument("--candidates", required=True); ap.add_argument("--grades", required=True)
     ap.add_argument("--grades-comment"); ap.add_argument("--split", choices=("tuning", "heldout", "all"), default="tuning"); ap.add_argument("--release", action="store_true")
     ap.add_argument("--json-out"); ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument(
+        "--skip-flag-time-lock",
+        action="store_true",
+        help="dangerous: allow scoring without flag-time snapshot_sha checks (synthetic fixtures only)",
+    )
     a = ap.parse_args()
     if a.split != "tuning" and not a.release:
         raise SystemExit("--split heldout/all needs --release: the held-out set is scored once, at release, not while tuning")
-    rep = score(json.load(open(a.items)), json.load(open(a.candidates)), load_grades(a.grades), a.seed, load_grades(a.grades_comment) if a.grades_comment else None, a.split)
+    items = json.load(open(a.items))
+    cands = json.load(open(a.candidates))
+    if not a.skip_flag_time_lock:
+        # Fail closed for pack items that declare snapshot_sha (fix-eval Phase C).
+        from flag_time_lock import assert_flag_time_candidates, items_declare_snapshot_sha
+        if items_declare_snapshot_sha(items):
+            assert_flag_time_candidates(items, cands, require=True)
+    rep = score(items, cands, load_grades(a.grades), a.seed, load_grades(a.grades_comment) if a.grades_comment else None, a.split)
     print(fmt(rep))
     if a.json_out:
         Path(a.json_out).write_text(json.dumps(rep, indent=1, default=list))

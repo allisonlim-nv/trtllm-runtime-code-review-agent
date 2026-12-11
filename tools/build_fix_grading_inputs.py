@@ -12,8 +12,11 @@ candidates.json {"<label>": [{"candidate_id", "path", "line", "title", "body", "
 Writes DIR/input_<n>.json. The grader sees fix patches and candidate text only. The harness's own verdict
 (kept/published/rank/priority) is withheld, and candidate order is shuffled, so grading cannot be anchored on it.
 """
-import argparse, json, random
+import argparse, json, random, sys
 from pathlib import Path
+
+# python3 -I drops the script dir from sys.path in some environments
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 SHOWN = ("candidate_id", "path", "line", "title", "body", "scenario", "evidence")
 
@@ -45,8 +48,19 @@ def main():
     ap.add_argument("--items", required=True); ap.add_argument("--candidates", required=True)
     ap.add_argument("--out", required=True); ap.add_argument("--chunk-size", type=int, default=3); ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--mode", choices=("patch", "comment"), required=True); ap.add_argument("--split", choices=("tuning", "heldout", "all"), default="tuning")
+    ap.add_argument(
+        "--skip-flag-time-lock",
+        action="store_true",
+        help="dangerous: allow grade inputs without flag-time snapshot_sha checks",
+    )
     a = ap.parse_args()
-    chunks = build(a.items, json.load(open(a.candidates)), a.chunk_size, a.seed, a.mode, a.split)
+    cands = json.load(open(a.candidates))
+    items = json.load(open(a.items))
+    if not a.skip_flag_time_lock:
+        from flag_time_lock import assert_flag_time_candidates, items_declare_snapshot_sha
+        if items_declare_snapshot_sha(items):
+            assert_flag_time_candidates(items, cands, require=True)
+    chunks = build(a.items, cands, a.chunk_size, a.seed, a.mode, a.split)
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     for c in chunks:
         (out / f"input_{c['chunk']}.json").write_text(json.dumps(c, indent=1))
