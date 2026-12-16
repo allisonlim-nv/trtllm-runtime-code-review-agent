@@ -19,3 +19,5 @@ Set `withdraw_kind`: `none` for MAINTAIN. For WITHDRAW, say why the finding fail
 - `intent`: the code does what the finding says, but the author did it on purpose (a comment, docs or a test says so). The finding is not a bug, but a reviewer could still reasonably ask about the choice.
 - `scenario_only`: the example trigger or a supporting detail is wrong, but the underlying concern (a design, consistency or robustness point) still stands.
 Pick `false_premise` only when the concern itself is gone, not when the author's choice is merely defensible.
+
+The finding group includes the original `representative` and confirmed duplicate reports in `proposed_duplicates`. Use their alternate scenarios, evidence and traced edges when answering the critic. Withdraw as `false_premise` only when the underlying concern fails across these alternatives; if only the representative's example fails, use `scenario_only` or defend the surviving case with code. Do not invent additional findings.

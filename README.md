@@ -40,7 +40,7 @@ flowchart TD
     end
 
     F["Deduplicate<br/>Code: clusters by file, within 80 lines, max 12<br/>Sonnet: same defect only; singletons skip model"]
-    CV["Claim verifier<br/>Opus, marks load-bearing claims"]
+    CV["Claim verifier<br/>Opus, checks claims and confirms proposed folds"]
 
     subgraph X ["Exchange: up to 3 rounds per finding"]
         direction LR
@@ -70,9 +70,11 @@ flowchart TD
 ```
 
 - **Planning:** plan mode is the default review split. Code adds a unit for any hunk the plan misses. `mode: slices` uses fixed ~500-line slices instead.
-- **Deduplication:** code groups candidates by file in spans of at most 80 lines and at most 12 findings. Only groups with multiple candidates get one Sonnet call. It folds reports of the same defect into an original representative; proximity alone never folds findings. Missing or malformed results keep the whole group. Unknown targets, self links, cycles and links to another duplicate stay separate. Clustering is conservative: duplicates in different files or groups may survive. The run saves clusters and raw decisions under `dedup` for offline revalidation; no confidence votes are generated.
+- **Deduplication:** code groups candidates by file in spans of at most 80 lines and at most 12 findings. Only groups with multiple candidates get one Sonnet call. It folds reports of the same defect into an original representative; proximity alone never folds findings. Missing or malformed results keep the whole group. Unknown targets, self links, cycles and links to another duplicate stay separate. Clustering is conservative: duplicates in different files or groups may survive. Sonnet proposes folds; the existing Opus claim verifier receives every original report, including alternate scenarios, evidence and traced edges, and must independently confirm each fold. Missing, ambiguous, distinct or uncertain assessments restore the report for its own verification and exchange. Confirmed alternatives also reach the critic, advocate and question rewrite. The run saves clusters and raw decisions under `dedup` (version 2) and verifier assessments under `claims` for offline revalidation; no confidence votes are generated. Saved version 1 dedup runs retain their prior behavior.
 - **Exchange:** the critic and advocate must back every objection or defense with a code quote. Nothing in the loop edits code.
 - **Gate:** it drops a finding only for a folded duplicate, a verified refuted load-bearing claim, a verified false-premise withdrawal, or a verified critic quote that went unanswered. Intent-based concessions, incidental claim errors, contested or unverifiable findings are published as questions. Only a finding the critic agrees with, with checked claims and no flags, is asserted. Saved panel runs still use their original voting rules; `--assert-votes` applies only to those legacy runs.
+
+The extra verifier check reduces the risk of a mistaken fold but does not establish recall or cost savings. Keep the change in draft until both workflows have been replayed on identical saved candidate pools and source snapshots. Compare unique bugs retained, incorrect folds, downstream review counts, total model cost and end-to-end latency; model-call counts alone are not a cost benchmark.
 
 ## Offline smoke / labeled fixtures
 

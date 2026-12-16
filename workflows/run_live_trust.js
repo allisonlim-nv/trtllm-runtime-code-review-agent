@@ -10,7 +10,8 @@ const CLS = ['bug', 'latent_bug', 'hardening', 'test_gap', 'docs'], CONF = ['pro
 const FINDING = { type: 'object', properties: { path: { type: 'string' }, line: { type: 'integer' }, priority: { type: 'string', enum: ['P0', 'P1', 'P2'] }, title: { type: 'string' }, body: { type: 'string' }, scenario: { type: 'string' }, evidence: { type: 'string' }, consequence: { type: 'string' }, uncertainty: { type: 'string' }, finding_class: { type: 'string', enum: CLS }, confidence: { type: 'string', enum: CONF }, impact_today: { type: 'boolean' }, cross_file: { type: 'boolean' }, neighbor_edge_ids: { type: 'array', items: { type: 'string' } }, essential_for_new_api: { type: 'boolean' } }, required: ['path', 'line', 'priority', 'title', 'body', 'scenario', 'evidence', 'consequence', 'uncertainty', 'finding_class', 'confidence', 'impact_today'] }
 const CANDS = { type: 'object', properties: { summary: { type: 'string' }, findings: { type: 'array', items: FINDING } }, required: ['summary', 'findings'] }
 const DEDUP = { type: 'object', properties: { decisions: { type: 'array', items: { type: 'object', properties: { candidate_id: { type: 'string' }, duplicate_of: { type: 'string' }, reason: { type: 'string' } }, required: ['candidate_id', 'duplicate_of', 'reason'] } } }, required: ['decisions'] }
-const CLAIMS = { type: 'object', properties: { claims: { type: 'array', items: { type: 'object', properties: { claim: { type: 'string' }, status: { type: 'string', enum: ['supported', 'refuted', 'unverifiable'] }, evidence_path: { type: 'string' }, evidence_quote: { type: 'string' }, note: { type: 'string' }, load_bearing: { type: 'boolean' } }, required: ['claim', 'status', 'evidence_path', 'evidence_quote', 'note', 'load_bearing'] } } }, required: ['claims'] }
+const DUPCHECK = { type: 'array', items: { type: 'object', properties: { candidate_id: { type: 'string' }, status: { type: 'string', enum: ['same_defect', 'distinct', 'uncertain'] }, reason: { type: 'string' } }, required: ['candidate_id', 'status', 'reason'] } }
+const CLAIMS = { type: 'object', properties: { duplicate_checks: DUPCHECK, claims: { type: 'array', items: { type: 'object', properties: { claim: { type: 'string' }, status: { type: 'string', enum: ['supported', 'refuted', 'unverifiable'] }, evidence_path: { type: 'string' }, evidence_quote: { type: 'string' }, note: { type: 'string' }, load_bearing: { type: 'boolean' } }, required: ['claim', 'status', 'evidence_path', 'evidence_quote', 'note', 'load_bearing'] } } }, required: ['claims', 'duplicate_checks'] }
 const CRITIC = { type: 'object', properties: { verdict: { type: 'string', enum: ['AGREE', 'DISAGREE_EVIDENCE', 'DISAGREE_CONCERN'] }, quote_path: { type: 'string' }, quote_text: { type: 'string' }, target_claim: { type: 'string' }, concern: { type: 'string' }, what_would_settle_it: { type: 'string' }, note: { type: 'string' } }, required: ['verdict', 'quote_path', 'quote_text', 'target_claim', 'concern', 'what_would_settle_it', 'note'] }
 const ADVOCATE = { type: 'object', properties: { response: { type: 'string', enum: ['MAINTAIN', 'WITHDRAW'] }, quote_path: { type: 'string' }, quote_text: { type: 'string' }, argument: { type: 'string' }, withdraw_kind: { type: 'string', enum: ['none', 'false_premise', 'intent', 'scenario_only'] } }, required: ['response', 'quote_path', 'quote_text', 'argument', 'withdraw_kind'] }
 const PLAN = { type: 'object', properties: { summary: { type: 'string' }, units: { type: 'array', items: { type: 'object', properties: { unit_id: { type: 'string' }, title: { type: 'string' }, hunk_ids: { type: 'array', items: { type: 'string' } }, follow_paths: { type: 'array', items: { type: 'string' } }, questions: { type: 'array', items: { type: 'string' } }, brief: { type: 'string' } }, required: ['unit_id', 'title', 'hunk_ids', 'follow_paths', 'questions', 'brief'] } }, notes: { type: 'string' } }, required: ['summary', 'units', 'notes'] }
@@ -88,6 +89,17 @@ function foldCluster(ids, result) {
   }
   return folded
 }
+// A proposed fold is provisional until the existing claim verifier explicitly confirms it.
+function confirmedFolds(proposed, claims) {
+  const confirmed = {}
+  for (const [id, target] of Object.entries(proposed)) {
+    const checks = (claims[target] || {}).duplicate_checks
+    if (!Array.isArray(checks)) continue
+    const rows = checks.filter(d => d && d.candidate_id === id)
+    if (rows.length === 1 && rows[0].status === 'same_defect' && typeof rows[0].reason === 'string' && rows[0].reason.trim()) confirmed[id] = target
+  }
+  return confirmed
+}
 // END dedup
 
 const T = f => `${args.D}/arms/trust/${f}`
@@ -127,7 +139,7 @@ else {
 // Code limits comparisons to small, nearby groups. Singletons cost no model call.
 phase('Dedup')
 const clusters = clusterCandidates(cands)
-const dedup = { version: 1, clusters: await parallel(clusters.map(group => async () => {
+const dedup = { version: 2, clusters: await parallel(clusters.map(group => async () => {
   let result = null
   if (group.length > 1) {
     try {
@@ -138,13 +150,26 @@ const dedup = { version: 1, clusters: await parallel(clusters.map(group => async
   }
   return { candidate_ids: group.map(c => c.candidate_id), result }
 })) }
-const folded = Object.assign({}, ...dedup.clusters.map(g => foldCluster(g.candidate_ids, g.result)))
-const major = cands.filter(c => !(c.candidate_id in folded))
-log(`${cands.length} candidates, ${Object.keys(folded).length} folded as duplicates, ${major.length} sent to adversarial review`)
+const proposed = Object.assign({}, ...dedup.clusters.map(g => foldCluster(g.candidate_ids, g.result)))
+const initial = cands.filter(c => !(c.candidate_id in proposed))
+// Pass original records, including alternate scenarios, evidence, uncertainty and traced edges.
+const related = (c, folds) => cands.filter(other => folds[other.candidate_id] === c.candidate_id)
+const context = (c, folds) => JSON.stringify({ representative: c, proposed_duplicates: related(c, folds) })
 
 phase('Verify')
 const claims = {}
-await parallel(major.map(c => async () => { const r = await agent(base(T('claim-verifier-instructions.md'), `Finding:\n${show(c)}`), opt({ label: `CV:${c.candidate_id}`, phase: 'Verify', model: 'opus', schema: CLAIMS })); if (r) claims[c.candidate_id] = r }))
+const verify = async (c, folds) => {
+  const r = await agent(base(T('claim-verifier-instructions.md'), `Finding group (JSON):\n${context(c, folds)}`), opt({ label: `CV:${c.candidate_id}`, phase: 'Verify', model: 'opus', schema: CLAIMS }))
+  if (r) claims[c.candidate_id] = r
+}
+await parallel(initial.map(c => () => verify(c, proposed)))
+const folded = confirmedFolds(proposed, claims)
+// Missing, uncertain or distinct assessments rescue the original finding for its own verification and exchange.
+const rescued = cands.filter(c => c.candidate_id in proposed && !(c.candidate_id in folded))
+await parallel(rescued.map(c => () => verify(c, {})))
+const major = cands.filter(c => !(c.candidate_id in folded))
+const showGroup = c => context(c, folded)
+log(`${cands.length} candidates, ${Object.keys(folded).length} confirmed duplicates, ${rescued.length} rescued, ${major.length} sent to adversarial review`)
 
 // Exchange: critic -> advocate for up to ROUNDS rounds. Stops early when the critic agrees. Nobody edits code.
 phase('Exchange')
@@ -152,11 +177,11 @@ const exchanges = {}
 await parallel(major.map(c => async () => {
   const turns = []
   for (let r = 1; r <= ROUNDS; r++) {
-    const ct = await agent(base(T('critic-instructions.md'), `Finding:\n${show(c)}\nExchange so far (JSON):\n${JSON.stringify(turns)}`), opt({ label: `C${r}:${c.candidate_id}`, phase: 'Exchange', model: 'opus', schema: CRITIC }))
+    const ct = await agent(base(T('critic-instructions.md'), `Finding group (JSON):\n${showGroup(c)}\nExchange so far (JSON):\n${JSON.stringify(turns)}`), opt({ label: `C${r}:${c.candidate_id}`, phase: 'Exchange', model: 'opus', schema: CRITIC }))
     if (!ct) break
     turns.push({ role: 'critic', round: r, ...ct })
     if (ct.verdict === 'AGREE') break
-    const at = await agent(base(T('advocate-instructions.md'), `Finding:\n${show(c)}\nExchange so far (JSON):\n${JSON.stringify(turns)}`), opt({ label: `A${r}:${c.candidate_id}`, phase: 'Exchange', model: 'opus', schema: ADVOCATE }))
+    const at = await agent(base(T('advocate-instructions.md'), `Finding group (JSON):\n${showGroup(c)}\nExchange so far (JSON):\n${JSON.stringify(turns)}`), opt({ label: `A${r}:${c.candidate_id}`, phase: 'Exchange', model: 'opus', schema: ADVOCATE }))
     if (!at) break
     turns.push({ role: 'advocate', round: r, ...at })
     if (at.response === 'WITHDRAW') break  // the advocate gave up; trust_gate.py checks its quote, so further rounds would only repeat the objection
@@ -167,6 +192,6 @@ await parallel(major.map(c => async () => {
 // Rewrites: every kept candidate gets a question form so the gate can publish it as a question when it is contested or unverifiable.
 phase('Rewrite')
 const rewrites = {}
-await parallel(major.map(c => async () => { const r = await agent(`Read ${T('question-rewrite-instructions.md')} and follow it exactly. Finding:\n${show(c)}`, opt({ label: `Q:${c.candidate_id}`, phase: 'Rewrite', model: 'sonnet', schema: REWRITE })); if (r) rewrites[c.candidate_id] = r }))
+await parallel(major.map(c => async () => { const r = await agent(`Read ${T('question-rewrite-instructions.md')} and follow it exactly. Finding group (JSON):\n${showGroup(c)}`, opt({ label: `Q:${c.candidate_id}`, phase: 'Rewrite', model: 'sonnet', schema: REWRITE })); if (r) rewrites[c.candidate_id] = r }))
 
 return { label: L, candidates: cands, dedup, claims, exchanges, rewrites, plan, coverage }

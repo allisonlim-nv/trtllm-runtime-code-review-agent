@@ -92,16 +92,21 @@ def test_new_gate_uses_evidence_without_votes_and_keeps_legacy_separate(tmp_path
 
 
 @pytest.mark.parametrize('failed', [False, True, 'throws'])
-def test_cached_workflow_calls_sonnet_only_for_multi_candidate_clusters(failed):
-    cs = [c('a'), c('b'), c('single', 200)]
+@pytest.mark.parametrize('assessment', ['same_defect', 'distinct', 'uncertain', None])
+def test_cached_workflow_calls_sonnet_only_for_multi_candidate_clusters(failed, assessment, tmp_path):
+    cs = [c('a'), {**c('b'), 'scenario': 'alternate caller', 'evidence': 'unique evidence', 'neighbor_edge_ids': ['edge-b']}, c('single', 200)]
     source = SRC.replace('export const meta', 'const meta', 1)
     code = '''
 const calls = [];
 const agent = async (prompt, options) => {
-  calls.push(options);
+  calls.push({...options, prompt});
   if (options.phase === 'Dedup') { if (THROWS) throw Error('model failed'); return DEDUP_RESULT; }
-  if (options.phase === 'Verify') return {claims: []};
-  if (options.phase === 'Exchange') return {verdict: 'AGREE'};
+  if (options.phase === 'Verify') return {claims: [], duplicate_checks: CHECKS};
+  if (options.phase === 'Exchange') {
+    if (options.label.startsWith('C1:')) return {verdict: 'DISAGREE_CONCERN'};
+    if (options.label.startsWith('A1:')) return {response: 'MAINTAIN'};
+    return {verdict: 'AGREE'};
+  }
   return {question_text: 'Intended?'};
 };
 const AF = Object.getPrototypeOf(async function(){}).constructor;
@@ -109,13 +114,59 @@ const run = AF('args', 'agent', 'parallel', 'phase', 'log', SOURCE);
 run(ARGS, agent, jobs => Promise.all(jobs.map(j => j())), () => {}, () => {}).then(run => console.log(JSON.stringify({run, calls})));
 '''
     code = ('const SOURCE = ' + json.dumps(source) + ';\nconst ARGS = ' + json.dumps({'D': '/lane', 'labels': [{'L': 'L'}], 'cachedCandidates': cs})
-            + ';\nconst THROWS = ' + json.dumps(failed == 'throws') + ';\nconst DEDUP_RESULT = ' + json.dumps(None if failed else result(('a', ''), ('b', 'a'))) + ';\n' + code)
+            + ';\nconst CHECKS = ' + json.dumps([] if assessment is None else [{'candidate_id': 'b', 'status': assessment, 'reason': 'independent check'}]) + ';\nconst THROWS = ' + json.dumps(failed == 'throws') + ';\nconst DEDUP_RESULT = ' + json.dumps(None if failed else result(('a', ''), ('b', 'a'))) + ';\n' + code)
     out = js(code)
     calls = out['calls']
     assert len([o for o in calls if o['phase'] == 'Dedup']) == 1
     assert next(o for o in calls if o['phase'] == 'Dedup')['model'] == 'sonnet'
     assert not any(o['phase'] == 'Judge' for o in calls)
-    expected = {'a', 'b', 'single'} if failed else {'a', 'single'}
+    confirmed = not failed and assessment == 'same_defect'
+    expected = {'a', 'single'} if confirmed else {'a', 'b', 'single'}
     for stage in ('claims', 'exchanges', 'rewrites'):
         assert set(out['run'][stage]) == expected
-    assert G.cluster_duplicates(out['run']['dedup'], cs) == ({} if failed else {'b': 'a'})
+    proposed = G.cluster_duplicates(out['run']['dedup'], cs)
+    assert G.confirmed_folds(proposed, out['run']['claims']) == ({'b': 'a'} if confirmed else {})
+    for call in calls:
+        if call['label'].endswith(':a') and call['phase'] in ('Verify', 'Exchange', 'Rewrite'):
+            raw = call['prompt'].split('Finding group (JSON):\n', 1)[1].split('\nExchange so far', 1)[0]
+            group = json.loads(raw)
+            if (call['phase'] == 'Verify' and not failed) or (call['phase'] != 'Verify' and confirmed):
+                assert group['proposed_duplicates'] == [cs[1]]
+            else:
+                assert group['proposed_duplicates'] == []
+    assert out['run']['candidates'] == cs
+    gated = G.decide(out['run'], str(tmp_path), {'assert_votes': 2, 'max_comments': 50})
+    assert {p['candidate_id'] for p in gated['publish']} == expected
+    assert gated['funnel']['folded_duplicates'] == int(confirmed)
+
+
+@pytest.mark.parametrize('checks,expected', [
+    (None, {}), ([], {}),
+    ([{'candidate_id': 'b', 'status': 'same_defect', 'reason': 'checked'}], {'b': 'a'}),
+    ([{'candidate_id': 'b', 'status': 'distinct', 'reason': 'different trigger'}], {}),
+    ([{'candidate_id': 'b', 'status': 'uncertain', 'reason': 'not enough code'}], {}),
+    ([{'candidate_id': 'b', 'status': 'same_defect', 'reason': ''}], {}),
+    ([{'candidate_id': 'b', 'status': 'same_defect', 'reason': 'yes'}] * 2, {}),
+])
+def test_verifier_confirmation_matches_offline_gate(checks, expected):
+    claims = {'a': {'duplicate_checks': checks}}
+    actual = js(BLOCK + f'\nconsole.log(JSON.stringify(confirmedFolds({{"b":"a"}}, {json.dumps(claims)})))')
+    assert actual == G.confirmed_folds({'b': 'a'}, claims) == expected
+
+
+def test_v2_gate_restores_unconfirmed_finding_when_representative_is_refuted(tmp_path):
+    (tmp_path / 'a.py').write_text('guard()\n')
+    cs = [c('a'), c('b')]
+    r = {'candidates': cs, 'dedup': {**dedup(cs, result(('a', ''), ('b', 'a'))), 'version': 2},
+         'claims': {'a': {'claims': [{'claim': 'no guard', 'status': 'refuted', 'load_bearing': True,
+                                    'evidence_path': 'a.py', 'evidence_quote': 'guard()'}], 'duplicate_checks': []},
+                    'b': {'claims': []}},
+         'exchanges': {'b': [{'role': 'critic', 'round': 1, 'verdict': 'AGREE'}]}}
+    out = G.decide(r, str(tmp_path), {'assert_votes': 2, 'max_comments': 50})
+    assert [x['candidate_id'] for x in out['publish']] == ['b']
+    assert out['publish'][0]['mode'] == 'assert'
+    assert out['funnel']['folded_duplicates'] == 0
+    # No confirmation means a missing individual review becomes a question, never a duplicate drop.
+    r['claims'].pop('b'); r['exchanges'] = {}; r['rewrites'] = {'b': {'question_text': 'Alternate caller?'}}
+    out = G.decide(r, str(tmp_path), {'assert_votes': 2, 'max_comments': 50})
+    assert out['publish'][0]['candidate_id'] == 'b' and out['publish'][0]['mode'] == 'question'

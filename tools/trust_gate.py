@@ -5,7 +5,7 @@ Usage: python3 -I tools/trust_gate.py --run result.json --tree-root <CTX>/<label
        [--assert-votes 2] [--max-comments 50] [--eval-candidates cands.json]
 
 Design rules (agreement is not validation, so dissent must survive unless evidence kills it):
-  * Code groups nearby candidates in one file; Sonnet only identifies duplicates within each small cluster. Every representative
+  * Code groups nearby candidates in one file; Sonnet proposes duplicates within each small cluster; in v2 runs the claim verifier must independently confirm each fold. Every representative
     goes through claim verification and the critic/advocate exchange. No confidence votes, tiers or ranking in new runs.
     Legacy panel runs retain their original duplicate and confidence-vote rules.
   * Every quote a model gives (claims, critic, advocate) is checked against the tree here. An unverified quote counts for nothing.
@@ -92,7 +92,7 @@ def cluster_duplicates(dedup, candidates):
 
     Mirrors clusterCandidates/foldCluster in the workflow. No raw model mapping is trusted as a drop list.
     """
-    if not isinstance(dedup, dict) or dedup.get("version") != 1:
+    if not isinstance(dedup, dict) or dedup.get("version") not in (1, 2):
         raise ValueError("unsupported dedup format")
     by_id = {c["candidate_id"]: c for c in candidates}
     groups = dedup.get("clusters", [])
@@ -129,12 +129,28 @@ def cluster_duplicates(dedup, candidates):
     return folded
 
 
+def confirmed_folds(proposed, claims):
+    """Mirror confirmedFolds: no finding is folded on Sonnet's decision alone in v2 runs."""
+    confirmed = {}
+    for cid, target in proposed.items():
+        checks = (claims.get(target) or {}).get("duplicate_checks")
+        if not isinstance(checks, list):
+            continue
+        rows = [d for d in checks if isinstance(d, dict) and d.get("candidate_id") == cid]
+        if (len(rows) == 1 and rows[0].get("status") == "same_defect"
+                and isinstance(rows[0].get("reason"), str) and rows[0]["reason"].strip()):
+            confirmed[cid] = target
+    return confirmed
+
+
 def decide(run, tree, o):
     clustered = "dedup" in run
     judges = {} if clustered else run.get("judges", {}); n = len(judges)
     decs = {name: {d["candidate_id"]: d for d in j["decisions"]} for name, j in judges.items()}
     legacy = any(x["verdict"] in ("keep", "reject") for d in decs.values() for x in d.values())  # runs from when judges could reject
     folded = cluster_duplicates(run["dedup"], run["candidates"]) if clustered else fold_duplicates(decs, {c["candidate_id"] for c in run["candidates"]})
+    if clustered and run["dedup"]["version"] == 2:
+        folded = confirmed_folds(folded, run.get("claims", {}))
     vq = lambda p, t: verify_quote(tree, p, t)
     pub, dropped, problems, evalc = [], [], [], []
     for c in run["candidates"]:
