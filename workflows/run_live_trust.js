@@ -1,4 +1,4 @@
-export const meta = { name: 'live-pr-review-trust', description: 'Trust pipeline: cached or fresh reviewers, a 3-judge panel (fold duplicates and vote confident/doubtful; judges cannot reject), then independent claim verification, a critic/advocate exchange and a question rewrite for EVERY kept finding (no tiers, no ranking). Final decisions are made offline by tools/trust_gate.py on verified quotes.', phases: [{ title: 'Review' }, { title: 'Judge' }, { title: 'Verify' }, { title: 'Exchange' }, { title: 'Rewrite' }] }
+export const meta = { name: 'live-pr-review-trust', description: 'Trust pipeline: cached or fresh reviewers, code-clustered Sonnet deduplication (no confidence votes or rejection), then independent claim verification, a critic/advocate exchange and a question rewrite for EVERY kept finding (no tiers, no ranking). Final decisions are made offline by tools/trust_gate.py on verified quotes.', phases: [{ title: 'Review' }, { title: 'Dedup' }, { title: 'Verify' }, { title: 'Exchange' }, { title: 'Rewrite' }] }
 // args = { D: <lane dir from build_live_pr.py --trust>, labels: [{L, sl:[[K,R]], hunks:[{id,path,add,del,new_start,new_end}]}], cachedCandidates?: [candidate...] (skips the Review phase),
 //           rounds?: 3, agentType?: null, mode?: 'plan' (default: an orchestrator plans review units, code checks every hunk is covered) | 'slices' (fixed 500-line slices, the old production split), maxUnitLines?: 600, unitModel?: 'sonnet' }
 // After this returns: python3 -I tools/trust_gate.py --run <result.json> --tree-root <CTX>/<label>/tree --out gated.json
@@ -9,8 +9,7 @@ const spec = ['lifecycle', 'memory', 'distributed']
 const CLS = ['bug', 'latent_bug', 'hardening', 'test_gap', 'docs'], CONF = ['proven', 'latent', 'plausible_hardening', 'speculative']
 const FINDING = { type: 'object', properties: { path: { type: 'string' }, line: { type: 'integer' }, priority: { type: 'string', enum: ['P0', 'P1', 'P2'] }, title: { type: 'string' }, body: { type: 'string' }, scenario: { type: 'string' }, evidence: { type: 'string' }, consequence: { type: 'string' }, uncertainty: { type: 'string' }, finding_class: { type: 'string', enum: CLS }, confidence: { type: 'string', enum: CONF }, impact_today: { type: 'boolean' }, cross_file: { type: 'boolean' }, neighbor_edge_ids: { type: 'array', items: { type: 'string' } }, essential_for_new_api: { type: 'boolean' } }, required: ['path', 'line', 'priority', 'title', 'body', 'scenario', 'evidence', 'consequence', 'uncertainty', 'finding_class', 'confidence', 'impact_today'] }
 const CANDS = { type: 'object', properties: { summary: { type: 'string' }, findings: { type: 'array', items: FINDING } }, required: ['summary', 'findings'] }
-const DECISION = { type: 'object', properties: { candidate_id: { type: 'string' }, verdict: { type: 'string', enum: ['confident', 'doubtful', 'duplicate'] }, reason: { type: 'string' }, evidence: { type: 'string' }, duplicate_of: { type: 'string' }, finding_class: { type: 'string', enum: CLS }, confidence: { type: 'string', enum: CONF }, impact_today: { type: 'boolean' } }, required: ['candidate_id', 'verdict', 'reason', 'evidence', 'duplicate_of', 'finding_class', 'confidence', 'impact_today'] }
-const JUDGE = { type: 'object', properties: { summary: { type: 'string' }, decisions: { type: 'array', items: DECISION } }, required: ['summary', 'decisions'] }
+const DEDUP = { type: 'object', properties: { decisions: { type: 'array', items: { type: 'object', properties: { candidate_id: { type: 'string' }, duplicate_of: { type: 'string' }, reason: { type: 'string' } }, required: ['candidate_id', 'duplicate_of', 'reason'] } } }, required: ['decisions'] }
 const CLAIMS = { type: 'object', properties: { claims: { type: 'array', items: { type: 'object', properties: { claim: { type: 'string' }, status: { type: 'string', enum: ['supported', 'refuted', 'unverifiable'] }, evidence_path: { type: 'string' }, evidence_quote: { type: 'string' }, note: { type: 'string' }, load_bearing: { type: 'boolean' } }, required: ['claim', 'status', 'evidence_path', 'evidence_quote', 'note', 'load_bearing'] } } }, required: ['claims'] }
 const CRITIC = { type: 'object', properties: { verdict: { type: 'string', enum: ['AGREE', 'DISAGREE_EVIDENCE', 'DISAGREE_CONCERN'] }, quote_path: { type: 'string' }, quote_text: { type: 'string' }, target_claim: { type: 'string' }, concern: { type: 'string' }, what_would_settle_it: { type: 'string' }, note: { type: 'string' } }, required: ['verdict', 'quote_path', 'quote_text', 'target_claim', 'concern', 'what_would_settle_it', 'note'] }
 const ADVOCATE = { type: 'object', properties: { response: { type: 'string', enum: ['MAINTAIN', 'WITHDRAW'] }, quote_path: { type: 'string' }, quote_text: { type: 'string' }, argument: { type: 'string' }, withdraw_kind: { type: 'string', enum: ['none', 'false_premise', 'intent', 'scenario_only'] } }, required: ['response', 'quote_path', 'quote_text', 'argument', 'withdraw_kind'] }
@@ -61,6 +60,36 @@ function checkCoverage(hunks, plan, maxLines) {
 }
 // END coverage
 
+// BEGIN dedup (pure functions; tested against the offline gate)
+// Bound both prompt size and location span; do not let chains of nearby lines join a whole file.
+function clusterCandidates(cands) {
+  const sorted = [...cands].sort((a, b) => String(a.path).localeCompare(String(b.path)) || a.line - b.line || a.candidate_id.localeCompare(b.candidate_id))
+  const groups = []
+  for (const c of sorted) {
+    const g = groups[groups.length - 1], first = g && g[0]
+    if (first && c.path && c.path === first.path && Number.isInteger(c.line) && c.line > 0 && Number.isInteger(first.line) && first.line > 0 && c.line - first.line <= 80 && g.length < 12) g.push(c)
+    else groups.push([c])
+  }
+  return groups
+}
+function foldCluster(ids, result) {
+  // Missing, extra, repeated or malformed decisions fail open for the entire cluster.
+  if (!result || !Array.isArray(result.decisions) || result.decisions.length !== ids.length) return {}
+  const rows = new Map()
+  for (const d of result.decisions) {
+    if (!d || !ids.includes(d.candidate_id) || rows.has(d.candidate_id) || typeof d.duplicate_of !== 'string' || typeof d.reason !== 'string') return {}
+    rows.set(d.candidate_id, d)
+  }
+  const folded = {}
+  for (const [id, d] of rows) {
+    const target = rows.get(d.duplicate_of)
+    // Only an explicit keeper can be a target: self links, cycles, chains and unknown IDs stay separate.
+    if (d.duplicate_of !== id && target && target.duplicate_of === '' && d.reason.trim()) folded[id] = d.duplicate_of
+  }
+  return folded
+}
+// END dedup
+
 const T = f => `${args.D}/arms/trust/${f}`
 const x = args.labels[0], L = x.L
 const base = (f, extra) => `Read ${f} and follow it exactly. PR snapshot label: ${L}. ${extra}`
@@ -95,25 +124,21 @@ else {
   }
 }
 
-// Judge panel: three independent judges (they never see each other's decisions). Agreement is a vote count, never proof.
-phase('Judge')
-const forJudge = JSON.stringify(cands.map(({ priority, uncertainty, ...r }) => r))
-const jp = f => base(f, `Candidates (JSON, one decision per candidate_id). The reviewers' own priority and uncertainty were withheld. You cannot reject: fold duplicates, otherwise say confident or doubtful. Set finding_class, confidence and impact_today on every decision. If cross_file is true, neighbor_edge_ids must be non-empty.\n${forJudge}`)
-const panel = { loose: T('judge-loose-instructions.md'), strict: T('judge-strict-instructions.md'), maintainer: T('judge-maintainer-instructions.md') }
-const jr = await parallel(Object.entries(panel).map(([k, f]) => () => agent(jp(f), opt({ label: `J:${L}:${k}`, phase: 'Judge', model: 'opus', schema: JUDGE }))))
-const judges = {}; Object.keys(panel).forEach((k, i) => { if (jr[i]) judges[k] = jr[i] })
-
-// Judges only fold duplicates and vote confident/doubtful; none can reject. A candidate is folded only when at least two judges name the same
-// target and that target is not itself folded (mirrors fold_duplicates() in tools/trust_gate.py). Everything else goes through claim
-// verification, the exchange and the rewrite, with the judges' doubts handed to the critic and advocate as context.
-const ids = new Set(cands.map(c => c.candidate_id)), votes = {}, doubts = {}
-for (const [jn, j] of Object.entries(judges)) for (const d of j.decisions) {
-  if (d.verdict === 'duplicate' && d.duplicate_of && d.duplicate_of !== d.candidate_id && ids.has(d.duplicate_of)) { const k = d.candidate_id; (votes[k] = votes[k] || {})[d.duplicate_of] = (votes[k][d.duplicate_of] || 0) + 1 }
-  if (d.verdict === 'doubtful') (doubts[d.candidate_id] = doubts[d.candidate_id] || []).push({ judge: jn, reason: d.reason, evidence: d.evidence })
-}
-const folded = {}
-for (const [k, t] of Object.entries(votes)) { const best = Object.entries(t).filter(([, n]) => n >= 2).map(([y]) => y)[0]; if (best) folded[k] = best }
-{ const F = { ...folded }; for (const k of Object.keys(F)) if (F[F[k]]) delete folded[k] }  // never fold into a candidate that is itself folded (also breaks cycles; decided on the original set)
+// Code limits comparisons to small, nearby groups. Singletons cost no model call.
+phase('Dedup')
+const clusters = clusterCandidates(cands)
+const dedup = { version: 1, clusters: await parallel(clusters.map(group => async () => {
+  let result = null
+  if (group.length > 1) {
+    try {
+      result = await agent(base(T('dedup-instructions.md'), `Candidates in this code cluster (JSON):\n${JSON.stringify(group.map(c => JSON.parse(show(c))))}`), opt({ label: `D:${L}:${group[0].candidate_id}`, phase: 'Dedup', model: 'sonnet', schema: DEDUP })) || null
+    } catch (err) {
+      log(`dedup failed for ${group[0].candidate_id}; keeping all ${group.length} findings`)
+    }
+  }
+  return { candidate_ids: group.map(c => c.candidate_id), result }
+})) }
+const folded = Object.assign({}, ...dedup.clusters.map(g => foldCluster(g.candidate_ids, g.result)))
 const major = cands.filter(c => !(c.candidate_id in folded))
 log(`${cands.length} candidates, ${Object.keys(folded).length} folded as duplicates, ${major.length} sent to adversarial review`)
 
@@ -127,11 +152,11 @@ const exchanges = {}
 await parallel(major.map(c => async () => {
   const turns = []
   for (let r = 1; r <= ROUNDS; r++) {
-    const ct = await agent(base(T('critic-instructions.md'), `Finding:\n${show(c)}\nJudge doubts (context only, not evidence): ${JSON.stringify(doubts[c.candidate_id] || [])}\nExchange so far (JSON):\n${JSON.stringify(turns)}`), opt({ label: `C${r}:${c.candidate_id}`, phase: 'Exchange', model: 'opus', schema: CRITIC }))
+    const ct = await agent(base(T('critic-instructions.md'), `Finding:\n${show(c)}\nExchange so far (JSON):\n${JSON.stringify(turns)}`), opt({ label: `C${r}:${c.candidate_id}`, phase: 'Exchange', model: 'opus', schema: CRITIC }))
     if (!ct) break
     turns.push({ role: 'critic', round: r, ...ct })
     if (ct.verdict === 'AGREE') break
-    const at = await agent(base(T('advocate-instructions.md'), `Finding:\n${show(c)}\nJudge doubts (context only, not evidence): ${JSON.stringify(doubts[c.candidate_id] || [])}\nExchange so far (JSON):\n${JSON.stringify(turns)}`), opt({ label: `A${r}:${c.candidate_id}`, phase: 'Exchange', model: 'opus', schema: ADVOCATE }))
+    const at = await agent(base(T('advocate-instructions.md'), `Finding:\n${show(c)}\nExchange so far (JSON):\n${JSON.stringify(turns)}`), opt({ label: `A${r}:${c.candidate_id}`, phase: 'Exchange', model: 'opus', schema: ADVOCATE }))
     if (!at) break
     turns.push({ role: 'advocate', round: r, ...at })
     if (at.response === 'WITHDRAW') break  // the advocate gave up; trust_gate.py checks its quote, so further rounds would only repeat the objection
@@ -144,4 +169,4 @@ phase('Rewrite')
 const rewrites = {}
 await parallel(major.map(c => async () => { const r = await agent(`Read ${T('question-rewrite-instructions.md')} and follow it exactly. Finding:\n${show(c)}`, opt({ label: `Q:${c.candidate_id}`, phase: 'Rewrite', model: 'sonnet', schema: REWRITE })); if (r) rewrites[c.candidate_id] = r }))
 
-return { label: L, candidates: cands, judges, claims, exchanges, rewrites, plan, coverage }
+return { label: L, candidates: cands, dedup, claims, exchanges, rewrites, plan, coverage }

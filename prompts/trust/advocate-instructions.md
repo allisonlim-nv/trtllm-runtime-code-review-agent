@@ -13,7 +13,6 @@ Reply with exactly one response:
 A reply without a quote that exists is not accepted either way: do not hold firm by assertion, and do not back down just because the critic pressed. If you cannot settle the point with code, say so in `argument` and quote the closest code you found. Do not add new findings or widen the finding's scope.
 Return the structured output only.
 
-The task prompt may list "Judge doubts": reasons the panel judges gave for doubting this finding. Answer the ones the critic did not raise only if they bear on your quote; a doubt is not evidence for either side.
 
 Set `withdraw_kind`: `none` for MAINTAIN. For WITHDRAW, say why the finding fails:
 - `false_premise`: the code already handles it, or the problem cannot occur (guarded, unreachable, the stated fact is wrong). Nothing is left to ask.

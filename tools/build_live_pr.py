@@ -1,6 +1,6 @@
 """Live review of one public PR with the production harness (config v2: 3 Sonnet whole-diff specialists, sliced Sonnet reviewers, one Opus judge, cut 8+floor(lines/250)).
 Usage: python3 -I tools/build_live_pr.py <pr> <head-sha> [--isolated]
---trust: also write prompts/trust/* (judge panel, claim verifier, refuter, question rewrite) to arms/trust for workflows/run_live_trust.js (implies --isolated).
+--trust: also write prompts/trust/* (cluster deduplication, claim verifier, refuter, question rewrite) to arms/trust for workflows/run_live_trust.js (implies --isolated).
 --isolated: use prompts/isolated (structured output, no output files, judge gets candidates inline) for workflows/run_live_isolated.js.
 Env: TRTLLM_CLONE = path to a local NVIDIA/TensorRT-LLM clone (default ./TensorRT-LLM); HARNESS_RUNS = output root (default ./runs).
 Needs `gh` logged in. Public GitHub data only; no ground truth exists for a live PR.
