@@ -1,0 +1,304 @@
+#!/usr/bin/env python3
+# Isolated intake: enroll a PR into the live-acceptance registry.
+"""Enroll a PR for live-acceptance scoring.
+
+Usage:
+  python3 -I enroll.py --pr OWNER/REPO#NNNNN \\
+      --posting /path/to/POSTING.md [--comments /path/to/COMMENTS.md]
+
+  python3 -I enroll.py --pr https://github.com/OWNER/REPO/pull/NNNNN \\
+      --findings /path/to/findings.json
+
+  python3 -I enroll.py --pr NNNNN --owner OWNER --repo REPO \\
+      --posting ... --force
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+SCHEMA_VERSION = 1
+
+PR_RE = re.compile(
+    r"(?:https?://github\.com/)?(?P<owner>[^/\s#]+)/(?P<repo>[^/\s#]+)"
+    r"(?:/pull/|#)(?P<n>\d+)",
+    re.I,
+)
+SHORT_RE = re.compile(r"^(?P<n>\d+)$")
+
+# One posted item: path:line then title / candidate / comment fields (no DOTALL).
+ITEM_RE = re.compile(
+    r"^(\d+)\.\s+`(?P<path>[^`]+):(?P<line>\d+)`[^\n]*\n"
+    r"\s*-\s*\*\*title:\*\*\s*(?P<title>[^\n]+)\n"
+    r"\s*-\s*\*\*candidate:\*\*\s*`(?P<candidate>[^`]+)`\n"
+    r"\s*-\s*\*\*comment:\*\*[^\n]*`(?P<comment_id>\d+)`",
+    re.M,
+)
+REVIEW_RE = re.compile(
+    r"\*\*Review id:\*\*\s*`(?P<rid>\d+)`|"
+    r"\*\*Review:\*\*\s*https://github\.com/[^/]+/[^/]+/pull/\d+#pullrequestreview-(?P<rid2>\d+)",
+)
+
+
+def die(msg: str, code: int = 2) -> None:
+    print(f"error: {msg}", file=sys.stderr)
+    raise SystemExit(code)
+
+
+def parse_pr(args: argparse.Namespace) -> tuple[str, str, int]:
+    raw = args.pr.strip()
+    m = PR_RE.search(raw)
+    if m:
+        return m.group("owner"), m.group("repo"), int(m.group("n"))
+    if SHORT_RE.match(raw):
+        if not args.owner or not args.repo:
+            die("bare PR number requires --owner and --repo")
+        return args.owner, args.repo, int(raw)
+    die(f"unrecognized --pr value: {raw!r}")
+
+
+def pr_dir_name(owner: str, repo: str, n: int) -> str:
+    return f"{owner}__{repo}__{n}"
+
+
+def parse_posting(path: Path) -> tuple[list[dict[str, Any]], list[str]]:
+    text = path.read_text(encoding="utf-8")
+    review_ids: list[str] = []
+    for m in REVIEW_RE.finditer(text):
+        rid = m.group("rid") or m.group("rid2")
+        if rid and rid not in review_ids:
+            review_ids.append(rid)
+
+    findings: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for m in ITEM_RE.finditer(text):
+        fid = m.group("candidate").strip()
+        if fid in seen:
+            continue
+        seen.add(fid)
+        findings.append(
+            {
+                "finding_id": fid,
+                "path": m.group("path").strip(),
+                "line": int(m.group("line")),
+                "title": m.group("title").strip(),
+                "github_comment_id": m.group("comment_id"),
+                "kind": "question",
+                "source": "posting",
+            }
+        )
+    return findings, review_ids
+
+
+def load_findings_json(path: Path) -> list[dict[str, Any]]:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if isinstance(data, dict) and "findings" in data:
+        data = data["findings"]
+    if not isinstance(data, list):
+        die(f"--findings must be a list or {{findings: [...]}}: {path}")
+    out = []
+    for i, row in enumerate(data):
+        if "finding_id" not in row:
+            die(f"findings[{i}] missing finding_id")
+        out.append(row)
+    return out
+
+
+def default_labels(findings: list[dict[str, Any]]) -> dict[str, Any]:
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    labels = {}
+    for f in findings:
+        labels[f["finding_id"]] = {
+            "label": "pending",
+            "evidence": "",
+            "labeled_by": "enroll",
+            "labeled_at": now,
+        }
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "updated_at": now,
+        "labels": labels,
+    }
+
+
+def default_author_feedback(findings: list[dict[str, Any]]) -> dict[str, Any]:
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    feedback = {}
+    for f in findings:
+        feedback[f["finding_id"]] = {
+            "author_reply_quote": "",
+            "author_reply_url": "",
+            "author_reply_comment_id": "",
+            "author_login": "",
+            "reply_summary": "",
+            "tags": [],
+            "status": "pending",
+            "fetched_at": "",
+        }
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "updated_at": now,
+        "feedback": feedback,
+    }
+
+
+def load_registry(root: Path) -> dict[str, Any]:
+    path = root / "registry.json"
+    if not path.exists():
+        return {
+            "schema_version": SCHEMA_VERSION,
+            "updated_at": None,
+            "prs": [],
+        }
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def save_json(path: Path, obj: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(obj, indent=2, sort_keys=False) + "\n", encoding="utf-8")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--pr", required=True, help="URL, owner/repo#N, or bare number")
+    ap.add_argument("--owner", help="required with bare PR number")
+    ap.add_argument("--repo", help="required with bare PR number")
+    ap.add_argument("--posting", type=Path, help="POSTING.md with posted items")
+    ap.add_argument("--comments", type=Path, help="optional COMMENTS.md (recorded only)")
+    ap.add_argument("--findings", type=Path, help="pre-built findings.json")
+    ap.add_argument(
+        "--review-id",
+        action="append",
+        default=[],
+        dest="review_ids",
+        help="GitHub pullrequestreview id (repeatable)",
+    )
+    ap.add_argument("--force", action="store_true", help="overwrite existing enrollment")
+    ap.add_argument(
+        "--root",
+        type=Path,
+        default=ROOT,
+        help="live-acceptance root (default: script parent)",
+    )
+    args = ap.parse_args()
+
+    root = args.root.resolve()
+    owner, repo, n = parse_pr(args)
+    slug = pr_dir_name(owner, repo, n)
+    pr_path = root / "prs" / slug
+
+    if pr_path.exists() and not args.force:
+        die(f"already enrolled: {pr_path} (use --force to overwrite findings/labels)")
+
+    findings: list[dict[str, Any]] = []
+    review_ids = list(args.review_ids)
+    if args.findings:
+        findings = load_findings_json(args.findings)
+    elif args.posting:
+        findings, parsed_reviews = parse_posting(args.posting)
+        for rid in parsed_reviews:
+            if rid not in review_ids:
+                review_ids.append(rid)
+    else:
+        die("provide --posting or --findings")
+
+    if not findings:
+        die("no findings parsed; check --posting / --findings")
+
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    meta = {
+        "schema_version": SCHEMA_VERSION,
+        "owner": owner,
+        "repo": repo,
+        "number": n,
+        "html_url": f"https://github.com/{owner}/{repo}/pull/{n}",
+        "slug": slug,
+        "enrolled_at": now,
+        "review_ids": review_ids,
+        "artifacts": {
+            "posting": str(args.posting.resolve()) if args.posting else None,
+            "comments": str(args.comments.resolve()) if args.comments else None,
+            "findings_source": str(args.findings.resolve()) if args.findings else None,
+        },
+        "posted_count": len(findings),
+    }
+
+    findings_doc = {
+        "schema_version": SCHEMA_VERSION,
+        "pr": f"{owner}/{repo}#{n}",
+        "updated_at": now,
+        "findings": findings,
+    }
+    labels_doc = default_labels(findings)
+
+    save_json(pr_path / "meta.json", meta)
+    save_json(pr_path / "findings.json", findings_doc)
+    # Preserve existing non-pending labels on --force unless finding is new
+    labels_path = pr_path / "labels.json"
+    if args.force and labels_path.exists():
+        old = json.loads(labels_path.read_text(encoding="utf-8"))
+        old_map = old.get("labels", {})
+        for fid, row in labels_doc["labels"].items():
+            prev = old_map.get(fid)
+            if prev and prev.get("label") and prev["label"] != "pending":
+                labels_doc["labels"][fid] = prev
+        labels_doc["updated_at"] = now
+    save_json(labels_path, labels_doc)
+
+    fb_doc = default_author_feedback(findings)
+    fb_path = pr_path / "author_feedback.json"
+    if args.force and fb_path.exists():
+        old_fb = json.loads(fb_path.read_text(encoding="utf-8")).get("feedback", {})
+        for fid, row in fb_doc["feedback"].items():
+            prev = old_fb.get(fid)
+            if not prev:
+                continue
+            # Keep any previously stashed quote/tags/summary
+            if prev.get("author_reply_quote") or prev.get("status") == "has_reply":
+                fb_doc["feedback"][fid] = prev
+            elif prev.get("reply_summary") or prev.get("tags"):
+                row["reply_summary"] = prev.get("reply_summary") or ""
+                row["tags"] = list(prev.get("tags") or [])
+        fb_doc["updated_at"] = now
+    save_json(fb_path, fb_doc)
+
+    reg = load_registry(root)
+    reg["schema_version"] = SCHEMA_VERSION
+    reg["updated_at"] = now
+    entry = {
+        "owner": owner,
+        "repo": repo,
+        "number": n,
+        "slug": slug,
+        "html_url": meta["html_url"],
+        "posted_count": len(findings),
+        "dir": f"prs/{slug}",
+        "enrolled_at": now,
+    }
+    others = [
+        p
+        for p in reg.get("prs", [])
+        if not (p.get("owner") == owner and p.get("repo") == repo and p.get("number") == n)
+    ]
+    others.append(entry)
+    others.sort(key=lambda p: (p.get("owner", ""), p.get("repo", ""), p.get("number", 0)))
+    reg["prs"] = others
+    save_json(root / "registry.json", reg)
+
+    print(f"enrolled {owner}/{repo}#{n}")
+    print(f"  dir:      {pr_path}")
+    print(f"  findings: {len(findings)}")
+    print(f"  reviews:  {', '.join(review_ids) if review_ids else '(none)'}")
+    print("  labels:   all pending (edit labels.json or wait for refresh evidence)")
+    print("  feedback: author_feedback.json stubs (refresh fills quotes)")
+
+
+if __name__ == "__main__":
+    main()
