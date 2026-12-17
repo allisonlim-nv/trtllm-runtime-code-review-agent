@@ -2,15 +2,19 @@
 # Isolated intake: enroll a PR into the live-acceptance registry.
 """Enroll a PR for live-acceptance scoring.
 
+Default (Allison path): only a PR URL or number — fetches review comments
+authored by ``allisonlim-nv`` via read-only `gh` and builds findings.json.
+
 Usage:
-  python3 -I enroll.py --pr OWNER/REPO#NNNNN \\
-      --posting /path/to/POSTING.md [--comments /path/to/COMMENTS.md]
+  python3 -I enroll.py --pr https://github.com/OWNER/REPO/pull/NNNNN
 
-  python3 -I enroll.py --pr https://github.com/OWNER/REPO/pull/NNNNN \\
-      --findings /path/to/findings.json
+  python3 -I enroll.py --pr OWNER/REPO#NNNNN [--author LOGIN]
 
-  python3 -I enroll.py --pr NNNNN --owner OWNER --repo REPO \\
-      --posting ... --force
+  python3 -I enroll.py --pr NNNNN --owner OWNER --repo REPO
+
+Optional overrides (skip GitHub fetch when provided):
+  --posting /path/to/POSTING.md [--comments /path/to/COMMENTS.md]
+  --findings /path/to/findings.json
 """
 
 from __future__ import annotations
@@ -18,6 +22,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -25,6 +30,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_VERSION = 1
+DEFAULT_AUTHOR = "allisonlim-nv"
 
 PR_RE = re.compile(
     r"(?:https?://github\.com/)?(?P<owner>[^/\s#]+)/(?P<repo>[^/\s#]+)"
@@ -46,6 +52,9 @@ REVIEW_RE = re.compile(
     r"\*\*Review:\*\*\s*https://github\.com/[^/]+/[^/]+/pull/\d+#pullrequestreview-(?P<rid2>\d+)",
 )
 
+# Cosmetic only (title/kind hint). Not used as the enrollment filter.
+QUESTION_PREFIX_RE = re.compile(r"^\s*\*\*\[question\]\*\*", re.I)
+
 
 def die(msg: str, code: int = 2) -> None:
     print(f"error: {msg}", file=sys.stderr)
@@ -66,6 +75,122 @@ def parse_pr(args: argparse.Namespace) -> tuple[str, str, int]:
 
 def pr_dir_name(owner: str, repo: str, n: int) -> str:
     return f"{owner}__{repo}__{n}"
+
+
+def gh_json(args: list[str]) -> Any:
+    cmd = ["gh", "api"] + args
+    try:
+        proc = subprocess.run(
+            cmd,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+    except FileNotFoundError:
+        die("`gh` not found on PATH; install GitHub CLI or pass --posting / --findings")
+    if proc.returncode != 0:
+        err = (proc.stderr or proc.stdout or "").strip()
+        die(f"gh api failed ({proc.returncode}): {err}")
+    if not proc.stdout.strip():
+        return None
+    return json.loads(proc.stdout)
+
+
+def paginate(path: str) -> list[Any]:
+    data = gh_json([path, "--paginate"])
+    if data is None:
+        return []
+    if isinstance(data, list):
+        return data
+    return [data]
+
+
+def title_from_body(body: str) -> str:
+    text = QUESTION_PREFIX_RE.sub("", body or "", count=1).strip()
+    if not text:
+        return "(no title)"
+    first = text.splitlines()[0].strip()
+    # Drop leading markdown bold/italic wrappers used as a short title line.
+    first = re.sub(r"^\*+|\*+$", "", first).strip()
+    if len(first) > 120:
+        return first[:117] + "..."
+    return first or "(no title)"
+
+
+def comment_to_finding(c: dict[str, Any]) -> dict[str, Any]:
+    cid = str(c.get("id"))
+    body = c.get("body") or ""
+    line = c.get("line")
+    if line is None:
+        line = c.get("original_line")
+    review_id = c.get("pull_request_review_id")
+    # kind hint only — body prefix is not an enrollment filter.
+    kind = "question" if QUESTION_PREFIX_RE.match(body) else "review_comment"
+    return {
+        "finding_id": f"gh-{cid}",
+        "path": (c.get("path") or "").strip() or "(unknown)",
+        "line": int(line) if line is not None else 0,
+        "title": title_from_body(body),
+        "github_comment_id": cid,
+        "github_review_id": str(review_id) if review_id is not None else "",
+        "author_login": ((c.get("user") or {}).get("login") or ""),
+        "kind": kind,
+        "source": "github",
+        "html_url": c.get("html_url") or "",
+    }
+
+
+def select_enroll_comments(
+    comments: list[dict[str, Any]],
+    author: str,
+) -> tuple[list[dict[str, Any]], str]:
+    """Pick top-level review comments for enrollment.
+
+    Filter (documented in README / SCHEMA):
+      1. Top-level only (skip in_reply_to threads).
+      2. Author login must equal ``author`` (default ``allisonlim-nv``).
+         Body heuristics such as ``**[question]**`` are not used to select.
+    """
+    if not author or not author.strip():
+        die("--author must be a non-empty GitHub login")
+    want = author.strip().lower()
+    selected = [
+        c
+        for c in comments
+        if c.get("in_reply_to_id") is None
+        and ((c.get("user") or {}).get("login") or "").lower() == want
+    ]
+    return selected, f"author:{author.strip()}+top_level"
+
+
+def fetch_findings_from_github(
+    owner: str,
+    repo: str,
+    n: int,
+    author: str,
+) -> tuple[list[dict[str, Any]], list[str], str]:
+    """Read-only: pull review comments and reviews; never posts."""
+    comments = paginate(f"repos/{owner}/{repo}/pulls/{n}/comments")
+    # Also pull reviews (read-only). Review ids on findings come from each
+    # comment's pull_request_review_id; this call confirms review access.
+    paginate(f"repos/{owner}/{repo}/pulls/{n}/reviews")
+
+    selected, filter_mode = select_enroll_comments(comments, author)
+    findings: list[dict[str, Any]] = []
+    review_ids: list[str] = []
+    seen_fid: set[str] = set()
+    for c in selected:
+        row = comment_to_finding(c)
+        if row["finding_id"] in seen_fid:
+            continue
+        seen_fid.add(row["finding_id"])
+        findings.append(row)
+        rid = row.get("github_review_id") or ""
+        if rid and rid not in review_ids:
+            review_ids.append(rid)
+
+    findings.sort(key=lambda f: int(f.get("github_comment_id") or 0))
+    return findings, review_ids, filter_mode
 
 
 def parse_posting(path: Path) -> tuple[list[dict[str, Any]], list[str]]:
@@ -170,9 +295,23 @@ def main() -> None:
     ap.add_argument("--pr", required=True, help="URL, owner/repo#N, or bare number")
     ap.add_argument("--owner", help="required with bare PR number")
     ap.add_argument("--repo", help="required with bare PR number")
-    ap.add_argument("--posting", type=Path, help="POSTING.md with posted items")
+    ap.add_argument(
+        "--author",
+        default=DEFAULT_AUTHOR,
+        help=f"GitHub login whose top-level review comments to enroll "
+        f"(default: {DEFAULT_AUTHOR})",
+    )
+    ap.add_argument(
+        "--posting",
+        type=Path,
+        help="optional POSTING.md override (skips gh fetch)",
+    )
     ap.add_argument("--comments", type=Path, help="optional COMMENTS.md (recorded only)")
-    ap.add_argument("--findings", type=Path, help="pre-built findings.json")
+    ap.add_argument(
+        "--findings",
+        type=Path,
+        help="optional pre-built findings.json override (skips gh fetch)",
+    )
     ap.add_argument(
         "--review-id",
         action="append",
@@ -199,17 +338,33 @@ def main() -> None:
 
     findings: list[dict[str, Any]] = []
     review_ids = list(args.review_ids)
+    findings_source = "github"
+    filter_mode = None
     if args.findings:
         findings = load_findings_json(args.findings)
+        findings_source = "findings_file"
     elif args.posting:
         findings, parsed_reviews = parse_posting(args.posting)
+        findings_source = "posting"
         for rid in parsed_reviews:
             if rid not in review_ids:
                 review_ids.append(rid)
     else:
-        die("provide --posting or --findings")
+        findings, fetched_reviews, filter_mode = fetch_findings_from_github(
+            owner, repo, n, args.author
+        )
+        findings_source = "github"
+        for rid in fetched_reviews:
+            if rid not in review_ids:
+                review_ids.append(rid)
 
     if not findings:
+        if findings_source == "github":
+            hint = (
+                f" (filter={filter_mode}; try a different --author, or pass "
+                "--posting / --findings)"
+            )
+            die(f"no review comments to enroll from {owner}/{repo}#{n}{hint}")
         die("no findings parsed; check --posting / --findings")
 
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -222,10 +377,13 @@ def main() -> None:
         "slug": slug,
         "enrolled_at": now,
         "review_ids": review_ids,
+        "findings_source": findings_source,
+        "filter_mode": filter_mode,
         "artifacts": {
             "posting": str(args.posting.resolve()) if args.posting else None,
             "comments": str(args.comments.resolve()) if args.comments else None,
             "findings_source": str(args.findings.resolve()) if args.findings else None,
+            "author_filter": args.author,
         },
         "posted_count": len(findings),
     }
@@ -294,6 +452,7 @@ def main() -> None:
 
     print(f"enrolled {owner}/{repo}#{n}")
     print(f"  dir:      {pr_path}")
+    print(f"  source:   {findings_source}" + (f" ({filter_mode})" if filter_mode else ""))
     print(f"  findings: {len(findings)}")
     print(f"  reviews:  {', '.join(review_ids) if review_ids else '(none)'}")
     print("  labels:   all pending (edit labels.json or wait for refresh evidence)")
