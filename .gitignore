@@ -8,3 +8,7 @@ runs/
 .cursor/ruff-packages/
 # Labeled GT stays in Project store only — do not re-add to this public repo.
 tools/fixtures/
+# Live-acceptance score outputs (regenerate with scripts/score.py).
+tools/live-acceptance/rates.json
+tools/live-acceptance/ROLLUP.md
+tools/live-acceptance/prs/
