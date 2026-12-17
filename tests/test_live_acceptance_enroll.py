@@ -5,6 +5,8 @@ import importlib.util
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 ENROLL_PATH = ROOT / "tools" / "live-acceptance" / "scripts" / "enroll.py"
 
@@ -43,62 +45,42 @@ def _c(
     }
 
 
-def test_harness_marker_detection():
-    assert E.has_harness_marker("**[question]** Does this leak?")
-    assert E.has_harness_marker("  **[question]** spaced")
-    assert not E.has_harness_marker("plain review comment")
-    assert not E.has_harness_marker("question: no marker")
+def test_default_author_constant():
+    assert E.DEFAULT_AUTHOR == "allisonlim-nv"
 
 
-def test_select_prefers_harness_marker_when_present():
+def test_select_keeps_only_author_top_level_ignores_marker():
     comments = [
-        _c(1, "ordinary nit", user="alice"),
-        _c(2, "**[question]** Real finding?", user="alice"),
+        _c(1, "ordinary nit", user="allisonlim-nv"),
+        _c(2, "**[question]** Real finding?", user="allisonlim-nv"),
         _c(3, "**[question]** Another?", user="bob"),
-        _c(4, "reply", user="carol", reply_to=2),
+        _c(4, "reply", user="allisonlim-nv", reply_to=2),
+        _c(5, "other unmarked", user="carol"),
     ]
-    selected, mode = E.select_enroll_comments(comments, author=None)
-    assert mode == "all_authors+harness_marker"
-    assert [c["id"] for c in selected] == [2, 3]
-
-
-def test_select_falls_back_to_all_top_level_without_marker():
-    comments = [
-        _c(1, "nit from bot", user="bot"),
-        _c(2, "human note", user="alice"),
-        _c(3, "reply only", user="alice", reply_to=1),
-    ]
-    selected, mode = E.select_enroll_comments(comments, author=None)
-    assert mode == "all_authors+all_top_level"
+    selected, mode = E.select_enroll_comments(comments, author="allisonlim-nv")
+    assert mode == "author:allisonlim-nv+top_level"
+    # Marker is not a filter: both of Allison's top-level comments enroll.
     assert [c["id"] for c in selected] == [1, 2]
 
 
-def test_select_author_filter_then_marker():
+def test_select_author_is_case_insensitive():
     comments = [
-        _c(1, "**[question]** from alice", user="alice"),
-        _c(2, "**[question]** from bob", user="bob"),
-        _c(3, "unmarked alice", user="alice"),
+        _c(1, "a", user="AllisonLim-NV"),
+        _c(2, "b", user="bob"),
     ]
-    selected, mode = E.select_enroll_comments(comments, author="alice")
-    assert mode == "author:alice+harness_marker"
+    selected, mode = E.select_enroll_comments(comments, author="allisonlim-nv")
+    assert mode == "author:allisonlim-nv+top_level"
     assert [c["id"] for c in selected] == [1]
 
 
-def test_select_author_without_marker_keeps_that_authors_tops():
-    comments = [
-        _c(1, "alice a", user="alice"),
-        _c(2, "bob b", user="bob"),
-        _c(3, "alice reply", user="alice", reply_to=2),
-    ]
-    selected, mode = E.select_enroll_comments(comments, author="Alice")
-    assert mode == "author:Alice+all_top_level"
-    assert [c["id"] for c in selected] == [1]
+def test_select_rejects_empty_author():
+    with pytest.raises(SystemExit):
+        E.select_enroll_comments([_c(1, "x")], author="")
 
 
-def test_comment_to_finding_strips_marker_for_title():
+def test_comment_to_finding_strips_question_prefix_for_title():
     row = E.comment_to_finding(
         _c(42, "**[question]**\nCan this race?\n\nMore detail."),
-        marked=True,
     )
     assert row["finding_id"] == "gh-42"
     assert row["github_comment_id"] == "42"

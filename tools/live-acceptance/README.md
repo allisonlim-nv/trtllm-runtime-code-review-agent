@@ -57,9 +57,7 @@ python3 -I "$SCR/score.py"
 ### How enroll picks comments
 
 1. **Top-level only** — replies (`in_reply_to_id`) are skipped.
-2. **Optional `--author LOGIN`** — keep only that poster’s top-level comments.
-3. **Harness marker** — if any remaining body starts with `**[question]**` (the prefix used in this harness’s POSTING history), keep **only** those marked comments.
-4. **Otherwise** — enroll **all** remaining top-level review comments; leave labels `pending` and narrow later by editing `labels.json`.
+2. **Author login** — keep only comments by `--author` (default **`allisonlim-nv`**). Body heuristics such as `**[question]**` are **not** used to select rows (a leading `**[question]**` may still be stripped from the stored title).
 
 `finding_id` for GitHub-sourced rows is `gh-<comment_id>`. `meta.json` records `findings_source` (`github` | `posting` | `findings_file`) and `filter_mode` when sourced from GitHub.
 

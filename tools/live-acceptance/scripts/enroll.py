@@ -3,7 +3,7 @@
 """Enroll a PR for live-acceptance scoring.
 
 Default (Allison path): only a PR URL or number — fetches review comments
-via read-only `gh` and builds findings.json.
+authored by ``allisonlim-nv`` via read-only `gh` and builds findings.json.
 
 Usage:
   python3 -I enroll.py --pr https://github.com/OWNER/REPO/pull/NNNNN
@@ -30,6 +30,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_VERSION = 1
+DEFAULT_AUTHOR = "allisonlim-nv"
 
 PR_RE = re.compile(
     r"(?:https?://github\.com/)?(?P<owner>[^/\s#]+)/(?P<repo>[^/\s#]+)"
@@ -51,12 +52,8 @@ REVIEW_RE = re.compile(
     r"\*\*Review:\*\*\s*https://github\.com/[^/]+/[^/]+/pull/\d+#pullrequestreview-(?P<rid2>\d+)",
 )
 
-# Harness posts (POSTING history) prefix bodies with this markdown marker.
-HARNESS_BODY_MARKER = "**[question]**"
-HARNESS_MARKER_RE = re.compile(
-    r"^\s*" + re.escape(HARNESS_BODY_MARKER),
-    re.I,
-)
+# Cosmetic only (title/kind hint). Not used as the enrollment filter.
+QUESTION_PREFIX_RE = re.compile(r"^\s*\*\*\[question\]\*\*", re.I)
 
 
 def die(msg: str, code: int = 2) -> None:
@@ -108,12 +105,8 @@ def paginate(path: str) -> list[Any]:
     return [data]
 
 
-def has_harness_marker(body: str | None) -> bool:
-    return bool(HARNESS_MARKER_RE.match(body or ""))
-
-
 def title_from_body(body: str) -> str:
-    text = HARNESS_MARKER_RE.sub("", body or "", count=1).strip()
+    text = QUESTION_PREFIX_RE.sub("", body or "", count=1).strip()
     if not text:
         return "(no title)"
     first = text.splitlines()[0].strip()
@@ -124,13 +117,15 @@ def title_from_body(body: str) -> str:
     return first or "(no title)"
 
 
-def comment_to_finding(c: dict[str, Any], *, marked: bool) -> dict[str, Any]:
+def comment_to_finding(c: dict[str, Any]) -> dict[str, Any]:
     cid = str(c.get("id"))
     body = c.get("body") or ""
     line = c.get("line")
     if line is None:
         line = c.get("original_line")
     review_id = c.get("pull_request_review_id")
+    # kind hint only — body prefix is not an enrollment filter.
+    kind = "question" if QUESTION_PREFIX_RE.match(body) else "review_comment"
     return {
         "finding_id": f"gh-{cid}",
         "path": (c.get("path") or "").strip() or "(unknown)",
@@ -139,7 +134,7 @@ def comment_to_finding(c: dict[str, Any], *, marked: bool) -> dict[str, Any]:
         "github_comment_id": cid,
         "github_review_id": str(review_id) if review_id is not None else "",
         "author_login": ((c.get("user") or {}).get("login") or ""),
-        "kind": "question" if marked else "review_comment",
+        "kind": kind,
         "source": "github",
         "html_url": c.get("html_url") or "",
     }
@@ -147,40 +142,32 @@ def comment_to_finding(c: dict[str, Any], *, marked: bool) -> dict[str, Any]:
 
 def select_enroll_comments(
     comments: list[dict[str, Any]],
-    author: str | None,
+    author: str,
 ) -> tuple[list[dict[str, Any]], str]:
     """Pick top-level review comments for enrollment.
 
     Filter (documented in README / SCHEMA):
       1. Top-level only (skip in_reply_to threads).
-      2. Optional --author login narrows to that poster.
-      3. If any remaining body starts with the harness marker
-         ``**[question]**`` (POSTING history), keep only those.
-      4. Otherwise keep all remaining top-level comments; labels narrow later.
+      2. Author login must equal ``author`` (default ``allisonlim-nv``).
+         Body heuristics such as ``**[question]**`` are not used to select.
     """
-    tops = [c for c in comments if c.get("in_reply_to_id") is None]
-    if author:
-        want = author.lower()
-        tops = [
-            c
-            for c in tops
-            if ((c.get("user") or {}).get("login") or "").lower() == want
-        ]
-        scope = f"author:{author}"
-    else:
-        scope = "all_authors"
-
-    marked = [c for c in tops if has_harness_marker(c.get("body"))]
-    if marked:
-        return marked, f"{scope}+harness_marker"
-    return tops, f"{scope}+all_top_level"
+    if not author or not author.strip():
+        die("--author must be a non-empty GitHub login")
+    want = author.strip().lower()
+    selected = [
+        c
+        for c in comments
+        if c.get("in_reply_to_id") is None
+        and ((c.get("user") or {}).get("login") or "").lower() == want
+    ]
+    return selected, f"author:{author.strip()}+top_level"
 
 
 def fetch_findings_from_github(
     owner: str,
     repo: str,
     n: int,
-    author: str | None,
+    author: str,
 ) -> tuple[list[dict[str, Any]], list[str], str]:
     """Read-only: pull review comments and reviews; never posts."""
     comments = paginate(f"repos/{owner}/{repo}/pulls/{n}/comments")
@@ -193,8 +180,7 @@ def fetch_findings_from_github(
     review_ids: list[str] = []
     seen_fid: set[str] = set()
     for c in selected:
-        marked = has_harness_marker(c.get("body"))
-        row = comment_to_finding(c, marked=marked)
+        row = comment_to_finding(c)
         if row["finding_id"] in seen_fid:
             continue
         seen_fid.add(row["finding_id"])
@@ -311,8 +297,9 @@ def main() -> None:
     ap.add_argument("--repo", help="required with bare PR number")
     ap.add_argument(
         "--author",
-        help="optional GitHub login; when fetching from gh, only that author's "
-        "top-level review comments (still prefers harness marker when present)",
+        default=DEFAULT_AUTHOR,
+        help=f"GitHub login whose top-level review comments to enroll "
+        f"(default: {DEFAULT_AUTHOR})",
     )
     ap.add_argument(
         "--posting",
@@ -374,7 +361,7 @@ def main() -> None:
     if not findings:
         if findings_source == "github":
             hint = (
-                f" (filter={filter_mode}; try --author LOGIN, or pass "
+                f" (filter={filter_mode}; try a different --author, or pass "
                 "--posting / --findings)"
             )
             die(f"no review comments to enroll from {owner}/{repo}#{n}{hint}")

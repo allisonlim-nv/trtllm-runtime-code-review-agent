@@ -23,9 +23,9 @@ Arm 2 rates are over **posted** findings only — not unpublished gated candidat
 | Step | Rule |
 |------|------|
 | 1 | Top-level review comments only (skip `in_reply_to_id` replies). |
-| 2 | Optional `--author LOGIN` keeps only that poster. |
-| 3 | If any remaining body starts with the harness marker `**[question]**` (POSTING history for this harness), keep **only** those. |
-| 4 | Else keep **all** remaining top-level comments; labels stay `pending` until humans narrow. |
+| 2 | Author login must equal `--author` (default **`allisonlim-nv`**). |
+
+Body heuristics such as `**[question]**` are not an enrollment filter.
 
 Overrides: `--posting` (parse POSTING.md candidate rows), `--findings` (pre-built JSON), `--comments` (path recorded in `meta.json` only).
 
