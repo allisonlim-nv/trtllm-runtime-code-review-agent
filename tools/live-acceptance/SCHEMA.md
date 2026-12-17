@@ -11,6 +11,26 @@ One **posted finding** = one harness review comment that was actually published 
 
 Arm 2 rates are over **posted** findings only — not unpublished gated candidates.
 
+## Enrollment source (intake)
+
+`enroll.py --pr <URL|#N>` is enough. Default intake is read-only `gh api`:
+
+- `GET repos/{owner}/{repo}/pulls/{n}/comments`
+- `GET repos/{owner}/{repo}/pulls/{n}/reviews`
+
+### Comment filter (when not using `--posting` / `--findings`)
+
+| Step | Rule |
+|------|------|
+| 1 | Top-level review comments only (skip `in_reply_to_id` replies). |
+| 2 | Optional `--author LOGIN` keeps only that poster. |
+| 3 | If any remaining body starts with the harness marker `**[question]**` (POSTING history for this harness), keep **only** those. |
+| 4 | Else keep **all** remaining top-level comments; labels stay `pending` until humans narrow. |
+
+Overrides: `--posting` (parse POSTING.md candidate rows), `--findings` (pre-built JSON), `--comments` (path recorded in `meta.json` only).
+
+GitHub-sourced `finding_id` values are `gh-<github_comment_id>`. `meta.json` may include `findings_source` and `filter_mode` (additive; does not change primary labels).
+
 ## Labels (exactly one per finding) — primary, frozen
 
 | Label | Meaning |
